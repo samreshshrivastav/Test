@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Get your Growth Kit in minutes | BizEngine</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+  <style>
+    body {margin:0;font-family:Inter,sans-serif;background:#f9fbfd;color:#22303c;}
+    .wrap {max-width:900px;margin:0 auto;padding:30px 16px;}
+    header {display:flex;align-items:center;justify-content:space-between;margin-bottom:40px;}
+    header .logo {font-weight:800;font-size:20px;color:#1a73e8;}
+    h1 {font-size:36px;margin:0 0 10px;}
+    p.lead {font-size:18px;color:#555;margin:0 0 25px;}
+    .cta a {background:#1a73e8;color:#fff;padding:14px 22px;border-radius:8px;text-decoration:none;font-weight:600;}
+    section {margin:40px 0;}
+    .card {background:#fff;border:1px solid #e6ecf1;border-radius:10px;padding:20px;margin-bottom:20px;}
+    footer {font-size:13px;color:#777;margin-top:40px;text-align:center;}
+    iframe {border:none;width:100%;height:650px;}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div class="logo">BizEngine</div>
+    </header>
+
+    <section>
+      <h1>Get your Growth Kit in minutes</h1>
+      <p class="lead">3 ad variants, a WhatsApp follow-up script, and a ready-to-use creative — delivered straight to your inbox ⚡</p>
+      <div class="cta"><a href="#form">Start Now</a></div>
+    </section>
+
+    <section class="card" id="form">
+      <h2>Tell us about your business</h2>
+      <!-- Embed your Tally form -->
+      <iframe data-tally-src="https://tally.so/embed/wgl0VD?alignLeft=1&hideTitle=1&transparentBackground=1&dynamicHeight=1"></iframe>
+      <script>
+        var d=document,w="https://tally.so/widgets/embed.js",v=function(){
+          if("Tally"in window){Tally.loadEmbeds();}
+          else{d.querySelectorAll("iframe[data-tally-src]").forEach(e=>e.src=e.dataset.tallySrc)}
+        };
+        if("Tally"in window){Tally.loadEmbeds()}
+        else{d.querySelector('script[src="'+w+'"]')||((s=d.createElement("script")).src=w,s.onload=v,d.body.appendChild(s));}
+      </script>
+    </section>
+
+    <footer>
+      Made with ❤️ by BizEngine | © 2025
+    </footer>
+  </div>
+</body>
+</html>
