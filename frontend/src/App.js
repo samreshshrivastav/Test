@@ -371,16 +371,25 @@ const CareerSuggestions = ({ suggestions }) => {
                     <p className="text-sm text-green-600 font-medium">{suggestion.average_salary}</p>
                   </div>
                   
-                  <Button 
-                    onClick={() => handleSkillGapAnalysis(suggestion.career_title)}
-                    className="w-full bg-indigo-600 hover:bg-indigo-700"
-                    disabled={loadingSkillGap}
-                  >
-                    {loadingSkillGap && selectedCareer === suggestion.career_title 
-                      ? "Analyzing..." 
-                      : "View Skill Gap Analysis"
-                    }
-                  </Button>
+                  <div className="space-y-2">
+                    <Button 
+                      onClick={() => handleSkillGapAnalysis(suggestion.career_title)}
+                      className="w-full bg-indigo-600 hover:bg-indigo-700"
+                      disabled={loadingSkillGap}
+                    >
+                      {loadingSkillGap && selectedCareer === suggestion.career_title 
+                        ? "Analyzing..." 
+                        : "View Skill Gap Analysis"
+                      }
+                    </Button>
+                    <Button 
+                      onClick={() => generateCareerRoadmap && generateCareerRoadmap(suggestion.career_title)}
+                      variant="outline"
+                      className="w-full border-indigo-200 text-indigo-600 hover:bg-indigo-50"
+                    >
+                      🚀 Get Career Roadmap (Premium)
+                    </Button>
+                  </div>
                 </div>
               </CardContent>
             </Card>
