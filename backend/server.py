@@ -977,6 +977,31 @@ async def update_user_role(role_data: dict, request: Request):
     
     return {"message": "Role updated successfully"}
 
+# Test endpoint for AI functionality
+@api_router.get("/test/ai")
+async def test_ai_connection():
+    try:
+        chat = LlmChat(
+            api_key=EMERGENT_LLM_KEY,
+            session_id=f"test_{int(time.time())}",
+            system_message="You are a helpful assistant."
+        ).with_model("openai", "gpt-4o")
+        
+        user_message = UserMessage(text="Respond with exactly: 'AI is working correctly'")
+        response = await chat.send_message(user_message)
+        
+        return {
+            "status": "success",
+            "ai_response": response,
+            "key_available": bool(EMERGENT_LLM_KEY)
+        }
+    except Exception as e:
+        return {
+            "status": "error",
+            "error": str(e),
+            "key_available": bool(EMERGENT_LLM_KEY)
+        }
+
 # Include the router in the main app
 app.include_router(api_router)
 
