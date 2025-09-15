@@ -442,29 +442,43 @@ async def generate_career_suggestions(user_id: str, responses: Dict[str, str]) -
             system_message="You are an expert career counselor AI. Provide unique, personalized career recommendations based on the specific quiz responses. Be creative and consider the nuances in the answers to suggest diverse career paths."
         ).with_model("openai", "gpt-4o")
         
-        prompt = f"""As an expert career counselor, analyze these detailed quiz responses and provide exactly 3 UNIQUE and PERSONALIZED career recommendations. Each recommendation should be specifically tailored to the individual's responses.
+        prompt = f"""ANALYZE these quiz responses and generate 3 COMPLETELY DIFFERENT career recommendations. Each must be unique and personalized.
 
 QUIZ RESPONSES:
 {response_summary}
 
-IMPORTANT: Based on the specific combination of interests, skills, personality traits, likes, and dislikes shown above, recommend 3 different career paths that would suit this unique profile. Do not give generic suggestions.
+CRITICAL INSTRUCTIONS:
+- Generate 3 DIFFERENT career paths (never repeat the same careers)
+- Match each career to SPECIFIC quiz responses 
+- Calculate different match percentages for each career
+- Be creative - consider unconventional but fitting career matches
 
-For each career suggestion, provide:
-1. Career title (specific role, not generic)
-2. Detailed description (3-4 sentences explaining why this matches their profile)
-3. Match percentage (calculate based on actual responses - different for each career)
-4. Required skills (5-7 specific skills needed)
-5. Growth potential (High/Medium/Low with industry-specific explanation)
-6. Average salary range (current market rates)
+RESPOND ONLY WITH VALID JSON (no markdown, no extra text):
 
-Return as JSON array: [
+[
   {{
-    "career_title": "Specific Job Title",
-    "description": "Detailed explanation of how this matches their responses...",
-    "match_percentage": 87.5,
+    "career_title": "Specific Unique Career Title 1",
+    "description": "Why this specific career matches their quiz responses...",
+    "match_percentage": 85.5,
     "required_skills": ["Skill1", "Skill2", "Skill3", "Skill4", "Skill5"],
-    "growth_potential": "High - Specific industry insight",
-    "average_salary": "$X,000 - $Y,000"
+    "growth_potential": "High/Medium/Low - specific reason",
+    "average_salary": "$XX,000 - $XX,000"
+  }},
+  {{
+    "career_title": "Different Career Title 2", 
+    "description": "Different reasoning based on their responses...",
+    "match_percentage": 78.0,
+    "required_skills": ["DiffSkill1", "DiffSkill2", "DiffSkill3", "DiffSkill4", "DiffSkill5"],
+    "growth_potential": "Different growth explanation",
+    "average_salary": "$XX,000 - $XX,000"
+  }},
+  {{
+    "career_title": "Third Unique Career Title",
+    "description": "Third career match explanation...",
+    "match_percentage": 72.5,
+    "required_skills": ["ThirdSkill1", "ThirdSkill2", "ThirdSkill3", "ThirdSkill4", "ThirdSkill5"],
+    "growth_potential": "Third growth potential explanation", 
+    "average_salary": "$XX,000 - $XX,000"
   }}
 ]"""
 
