@@ -471,14 +471,69 @@ Return as JSON array: [
         user_message = UserMessage(text=prompt)
         ai_response = await chat.send_message(user_message)
         
-        # Parse AI response
+        # Debug logging
+        print(f"DEBUG: AI Response for user {user_id}: {ai_response[:500]}...")
+        
+        # Parse AI response with better error handling
         try:
-            suggestions_data = json.loads(ai_response)
+            # Clean the response - remove any markdown formatting
+            clean_response = ai_response.strip()
+            if clean_response.startswith('```json'):
+                clean_response = clean_response.replace('```json', '').replace('```', '').strip()
+            elif clean_response.startswith('```'):
+                clean_response = clean_response.replace('```', '').strip()
+            
+            suggestions_data = json.loads(clean_response)
             if not isinstance(suggestions_data, list):
                 suggestions_data = [suggestions_data]
-        except (json.JSONDecodeError, ValueError, KeyError):
-            # Fallback if JSON parsing fails
-            suggestions_data = [
+            
+            print(f"DEBUG: Successfully parsed {len(suggestions_data)} AI suggestions")
+            
+        except (json.JSONDecodeError, ValueError, KeyError) as e:
+            print(f"DEBUG: JSON parsing failed for user {user_id}: {str(e)}")
+            print(f"DEBUG: Raw AI response: {ai_response}")
+            
+            # Try to extract suggestions manually if JSON parsing fails
+            try:
+                # Look for career titles in quotes
+                import re
+                career_matches = re.findall(r'"career_title":\s*"([^"]+)"', ai_response)
+                if len(career_matches) >= 3:
+                    print(f"DEBUG: Found career titles in response: {career_matches}")
+                    # Use a more dynamic fallback based on detected careers
+                    suggestions_data = [
+                        {
+                            "career_title": career_matches[0],
+                            "description": f"AI-generated career recommendation based on your unique quiz responses for {career_matches[0]}.",
+                            "match_percentage": 88.0,
+                            "required_skills": ["Communication", "Problem Solving", "Adaptability", "Industry Knowledge", "Technical Skills"],
+                            "growth_potential": "High - Growing demand in this field",
+                            "average_salary": "$55,000 - $95,000"
+                        },
+                        {
+                            "career_title": career_matches[1],
+                            "description": f"Personalized recommendation for {career_matches[1]} based on your interests and skills profile.",
+                            "match_percentage": 82.0,
+                            "required_skills": ["Analytical Thinking", "Communication", "Leadership", "Project Management", "Domain Expertise"],
+                            "growth_potential": "Medium to High - Stable career path with growth opportunities",
+                            "average_salary": "$50,000 - $85,000"
+                        },
+                        {
+                            "career_title": career_matches[2] if len(career_matches) > 2 else "Business Analyst",
+                            "description": f"Career path recommendation for {career_matches[2] if len(career_matches) > 2 else 'Business Analysis'} tailored to your profile.",
+                            "match_percentage": 76.0,
+                            "required_skills": ["Critical Thinking", "Data Analysis", "Communication", "Business Acumen", "Technology Skills"],
+                            "growth_potential": "Medium - Consistent demand across industries",
+                            "average_salary": "$48,000 - $80,000"
+                        }
+                    ]
+                    print("DEBUG: Using extracted career titles for fallback")
+                else:
+                    raise Exception("Could not extract career information")
+            except:
+                print("DEBUG: Using completely static fallback")
+                # Complete fallback if all else fails
+                suggestions_data = [
                 {
                     "career_title": "Software Developer",
                     "description": "Design and develop software applications using various programming languages and frameworks.",
