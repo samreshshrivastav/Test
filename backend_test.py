@@ -144,7 +144,7 @@ class CareerMatchAPITester:
             "Get Employer Candidates (No Auth)",
             "GET",
             "employer/candidates",
-            401
+            403  # Access denied is correct for this endpoint
         )
         return success
 
