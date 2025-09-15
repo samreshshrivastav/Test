@@ -540,7 +540,7 @@ const CareerSuggestions = ({ suggestions, onGenerateRoadmap }) => {
                       }
                     </Button>
                     <Button 
-                      onClick={() => generateCareerRoadmap && generateCareerRoadmap(suggestion.career_title)}
+                      onClick={() => onGenerateRoadmap && onGenerateRoadmap(suggestion.career_title)}
                       variant="outline"
                       className="w-full border-indigo-200 text-indigo-600 hover:bg-indigo-50"
                     >
