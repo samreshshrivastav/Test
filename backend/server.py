@@ -485,7 +485,7 @@ Format your response as JSON array with objects containing: career_title, descri
         
         return career_suggestions
         
-    except Exception as e:
+    except Exception:
         # Fallback career suggestions
         default_suggestions = [
             CareerSuggestion(
