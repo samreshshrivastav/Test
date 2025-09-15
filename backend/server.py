@@ -442,19 +442,31 @@ async def generate_career_suggestions(user_id: str, responses: Dict[str, str]) -
             system_message="You are an expert career counselor AI. Provide unique, personalized career recommendations based on the specific quiz responses. Be creative and consider the nuances in the answers to suggest diverse career paths."
         ).with_model("openai", "gpt-4o")
         
-        prompt = f"""Based on these quiz responses, please suggest exactly 3 career options that match this person's profile:
+        prompt = f"""As an expert career counselor, analyze these detailed quiz responses and provide exactly 3 UNIQUE and PERSONALIZED career recommendations. Each recommendation should be specifically tailored to the individual's responses.
 
+QUIZ RESPONSES:
 {response_summary}
 
-For each career suggestion, provide:
-1. Career title
-2. Brief description (2-3 sentences)
-3. Match percentage (realistic percentage based on responses)
-4. Required skills (list of 5-7 skills)
-5. Growth potential (High/Medium/Low with brief explanation)
-6. Average salary range
+IMPORTANT: Based on the specific combination of interests, skills, personality traits, likes, and dislikes shown above, recommend 3 different career paths that would suit this unique profile. Do not give generic suggestions.
 
-Format your response as JSON array with objects containing: career_title, description, match_percentage, required_skills, growth_potential, average_salary"""
+For each career suggestion, provide:
+1. Career title (specific role, not generic)
+2. Detailed description (3-4 sentences explaining why this matches their profile)
+3. Match percentage (calculate based on actual responses - different for each career)
+4. Required skills (5-7 specific skills needed)
+5. Growth potential (High/Medium/Low with industry-specific explanation)
+6. Average salary range (current market rates)
+
+Return as JSON array: [
+  {{
+    "career_title": "Specific Job Title",
+    "description": "Detailed explanation of how this matches their responses...",
+    "match_percentage": 87.5,
+    "required_skills": ["Skill1", "Skill2", "Skill3", "Skill4", "Skill5"],
+    "growth_potential": "High - Specific industry insight",
+    "average_salary": "$X,000 - $Y,000"
+  }}
+]"""
 
         user_message = UserMessage(text=prompt)
         ai_response = await chat.send_message(user_message)
