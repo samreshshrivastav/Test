@@ -70,6 +70,19 @@ class CareerSuggestion(BaseModel):
     average_salary: str
     created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
 
+class CareerRoadmap(BaseModel):
+    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
+    user_id: str
+    detailed_analysis: str
+    strengths: List[str]
+    areas_for_improvement: List[str]
+    career_milestones: List[Dict[str, str]]
+    recommended_timeline: str
+    industry_insights: str
+    networking_suggestions: List[str]
+    expert_consultation_available: bool = True
+    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+
 class SkillGapAnalysis(BaseModel):
     id: str = Field(default_factory=lambda: str(uuid.uuid4()))
     user_id: str
