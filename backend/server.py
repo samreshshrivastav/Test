@@ -52,6 +52,20 @@ class QuizQuestion(BaseModel):
     question: str
     options: List[str]
     category: str  # interests, skills, personality, likes, dislikes
+    question_type: str = "single_choice"  # single_choice, multi_choice, branching
+    industry_context: Optional[str] = None  # technology, business, creative, healthcare, etc.
+    follow_up_mapping: Optional[Dict[str, str]] = None  # Maps answers to next question categories
+    importance_weight: float = 1.0  # How much this question influences career suggestions
+
+class DynamicQuizSession(BaseModel):
+    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
+    user_id: str
+    current_question_index: int = 0
+    responses: Dict[str, str] = {}
+    identified_interests: List[str] = []
+    suggested_paths: List[str] = []
+    session_complete: bool = False
+    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
 
 class QuizResponse(BaseModel):
     id: str = Field(default_factory=lambda: str(uuid.uuid4()))
