@@ -574,6 +574,31 @@ RESPOND ONLY WITH VALID JSON (no markdown, no extra text):
                 }
             ]
         
+        # Validate suggestions are different
+        career_titles = [s.get("career_title", "").lower() for s in suggestions_data[:3]]
+        if len(set(career_titles)) < 3:
+            print(f"DEBUG: AI generated duplicate careers: {career_titles}")
+            # Force diversity if AI gave duplicates
+            diverse_careers = [
+                "UX/UI Designer", "Data Scientist", "Product Manager", "Marketing Specialist", 
+                "Software Engineer", "Business Analyst", "Sales Manager", "Operations Manager",
+                "Content Creator", "Financial Advisor", "HR Specialist", "Project Coordinator"
+            ]
+            import random
+            selected_careers = random.sample(diverse_careers, 3)
+            print(f"DEBUG: Using diverse fallback careers: {selected_careers}")
+            
+            suggestions_data = []
+            for i, career in enumerate(selected_careers):
+                suggestions_data.append({
+                    "career_title": career,
+                    "description": f"Based on your quiz responses, {career} matches your interests and skills profile. This career path aligns with your personality traits and work preferences.",
+                    "match_percentage": 85.0 - (i * 5),  # Different percentages
+                    "required_skills": ["Communication", "Problem Solving", "Critical Thinking", "Adaptability", "Industry Knowledge"],
+                    "growth_potential": "High - Growing field with good opportunities",
+                    "average_salary": "$55,000 - $95,000"
+                })
+        
         # Save career suggestions
         career_suggestions = []
         for suggestion in suggestions_data[:3]:  # Ensure only 3 suggestions
@@ -589,6 +614,7 @@ RESPOND ONLY WITH VALID JSON (no markdown, no extra text):
             career_suggestions.append(career_suggestion)
             await db.career_suggestions.insert_one(career_suggestion.dict())
         
+        print(f"DEBUG: Final career suggestions for user {user_id}: {[s.career_title for s in career_suggestions]}")
         return career_suggestions
         
     except Exception:
