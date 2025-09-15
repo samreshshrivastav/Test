@@ -406,8 +406,9 @@ class DynamicQuizAPITester:
         success, response = self.run_test(
             "Generate Career Roadmap",
             "POST",
-            f"career/roadmap/generate?career_title={career_title}",
-            200
+            "career/roadmap/generate",
+            200,
+            data={"career_title": career_title}
         )
         
         if success and response:
@@ -425,6 +426,8 @@ class DynamicQuizAPITester:
                 print("✅ Complete roadmap generated with all required fields")
                 print(f"   Strengths: {len(response.get('strengths', []))}")
                 print(f"   Milestones: {len(response.get('career_milestones', []))}")
+                print(f"   Analysis length: {len(response.get('detailed_analysis', ''))}")
+                print(f"   Networking suggestions: {len(response.get('networking_suggestions', []))}")
                 return True
             else:
                 print(f"❌ Missing roadmap fields: {missing_fields}")
