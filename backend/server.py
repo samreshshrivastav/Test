@@ -328,6 +328,64 @@ def create_dynamic_question_tree():
             "category": "interests",
             "industry_context": "business",
             "importance_weight": 2.0
+        },
+        {
+            "id": "business_environment_preference",
+            "question": "What business environment energizes you most?",
+            "options": [
+                "🚀 High-growth startup - Fast-paced, innovative, risk-taking",
+                "🏢 Established corporation - Structured, resourceful, stable",
+                "🏛️ Non-profit organization - Mission-driven, social impact",
+                "🏪 Small/medium business - Personal relationships, direct impact",
+                "🌐 Consulting firm - Variety of clients and challenges",
+                "🎯 Entrepreneurial venture - Building something from scratch"
+            ],
+            "category": "work_environment",
+            "industry_context": "business",
+            "importance_weight": 1.5
+        },
+        {
+            "id": "business_decision_style",
+            "question": "How do you approach business decision-making?",
+            "options": [
+                "📊 Data-driven - Analyze metrics and trends thoroughly",
+                "💭 Intuitive - Trust gut feelings and experience",
+                "👥 Collaborative - Seek input from team and stakeholders",
+                "⚡ Quick decisive - Make fast decisions with available info",
+                "🔍 Research-heavy - Gather extensive information first",
+                "🎯 Strategic - Consider long-term implications and goals"
+            ],
+            "category": "decision_making",
+            "industry_context": "business"
+        },
+        {
+            "id": "business_impact_preference",
+            "question": "What type of business impact do you find most fulfilling?",
+            "options": [
+                "💰 Revenue growth - Directly increasing company profits",
+                "👥 People development - Growing and empowering teams",
+                "🌍 Social impact - Making the world a better place",
+                "🚀 Innovation - Creating new products or services",
+                "⚙️ Efficiency improvement - Optimizing processes and operations",
+                "🎯 Market expansion - Reaching new customers and markets"
+            ],
+            "category": "impact_motivation",
+            "industry_context": "business",
+            "importance_weight": 1.8
+        },
+        {
+            "id": "business_communication_style",
+            "question": "In business settings, you excel at:",
+            "options": [
+                "🎤 Presenting to large groups and public speaking",
+                "🤝 One-on-one relationship building and networking",
+                "✍️ Written communication and detailed documentation",
+                "💬 Facilitating discussions and team meetings",
+                "📊 Visual storytelling with data and presentations",
+                "🎭 Persuasive communication and negotiation"
+            ],
+            "category": "communication_strength",
+            "industry_context": "business"
         }
     ]
     
