@@ -910,6 +910,189 @@ async def get_career_suggestions(request: Request):
     suggestions = await db.career_suggestions.find({"user_id": user.id}).to_list(length=None)
     return [CareerSuggestion(**s) for s in suggestions]
 
+# Career Roadmap endpoints
+@api_router.post("/career/roadmap/generate")
+async def generate_career_roadmap(career_data: dict, request: Request):
+    user = await get_current_user(request)
+    if not user:
+        raise HTTPException(status_code=401, detail="Not authenticated")
+    
+    career_title = career_data.get("career_title")
+    if not career_title:
+        raise HTTPException(status_code=400, detail="Career title is required")
+    
+    # Get user's quiz responses
+    quiz_response = await db.quiz_responses.find_one({"user_id": user.id})
+    if not quiz_response:
+        raise HTTPException(status_code=404, detail="Quiz not completed")
+    
+    # Generate detailed career roadmap using AI
+    roadmap = await generate_detailed_career_roadmap(user.id, career_title, quiz_response["responses"])
+    
+    return roadmap
+
+@api_router.get("/career/roadmap")
+async def get_career_roadmap(request: Request):
+    user = await get_current_user(request)
+    if not user:
+        raise HTTPException(status_code=401, detail="Not authenticated")
+    
+    roadmap = await db.career_roadmaps.find_one({"user_id": user.id})
+    if not roadmap:
+        raise HTTPException(status_code=404, detail="Career roadmap not found")
+    
+    return CareerRoadmap(**roadmap)
+
+@api_router.post("/career/roadmap/book-expert")
+async def book_expert_consultation(consultation_data: dict, request: Request):
+    user = await get_current_user(request)
+    if not user:
+        raise HTTPException(status_code=401, detail="Not authenticated")
+    
+    # This would integrate with a booking system
+    # For now, return a mock response
+    return {
+        "message": "Expert consultation booking request received",
+        "booking_id": str(uuid.uuid4()),
+        "status": "pending_confirmation",
+        "expert_will_contact": "within 24 hours",
+        "consultation_fee": "$99 for 60 minutes"
+    }
+
+async def generate_detailed_career_roadmap(user_id: str, career_title: str, responses: Dict[str, str]) -> CareerRoadmap:
+    """Generate detailed career roadmap using AI"""
+    try:
+        # Analyze responses to build rich context
+        context_analysis = await analyze_dynamic_responses(responses)
+        
+        # Prepare responses for AI analysis
+        response_summary = ""
+        for question_id, answer in responses.items():
+            question = await db.quiz_questions.find_one({"id": question_id})
+            if question:
+                response_summary += f"Q: {question['question']}\nA: {answer}\n\n"
+        
+        # Create LLM chat instance with unique session ID
+        unique_session_id = f"roadmap_analysis_{user_id}_{int(time.time())}_{random.randint(1000, 9999)}"
+        chat = LlmChat(
+            api_key=EMERGENT_LLM_KEY,
+            session_id=unique_session_id,
+            system_message="You are a senior career strategist and mentor. Provide detailed, actionable career roadmaps with specific milestones, timelines, and industry insights."
+        ).with_model("openai", "gpt-4o")
+        
+        prompt = f"""Create a comprehensive career roadmap for someone pursuing a career as a {career_title}. Based on their quiz responses below, provide a detailed analysis and actionable plan.
+
+QUIZ RESPONSES:
+{response_summary}
+
+ANALYSIS CONTEXT:
+- Primary Interest: {context_analysis['primary_area']}
+- Key Strengths: {', '.join(context_analysis['strengths'])}
+- Industry Alignment: {context_analysis['industry_alignment']}
+
+Please provide a detailed career roadmap with:
+
+1. **Detailed Analysis**: 3-4 paragraphs analyzing their profile and fit for {career_title}
+2. **Strengths**: List their top 5-7 strengths based on responses
+3. **Areas for Improvement**: List 3-5 specific areas they should develop
+4. **Career Milestones**: 6-8 specific milestones with timeframes (short-term: 0-6 months, medium-term: 6-18 months, long-term: 2-5 years)
+5. **Recommended Timeline**: Overall timeline to achieve career goals
+6. **Industry Insights**: Current market trends, opportunities, challenges in this field
+7. **Networking Suggestions**: Specific ways to build professional network in this industry
+
+Format as JSON:
+{{
+  "detailed_analysis": "Comprehensive analysis...",
+  "strengths": ["Strength 1", "Strength 2", ...],
+  "areas_for_improvement": ["Area 1", "Area 2", ...],
+  "career_milestones": [
+    {{"milestone": "Specific goal", "timeframe": "0-6 months", "description": "What to do"}},
+    ...
+  ],
+  "recommended_timeline": "Overall timeline summary",
+  "industry_insights": "Market trends and insights...",
+  "networking_suggestions": ["Suggestion 1", "Suggestion 2", ...]
+}}"""
+
+        user_message = UserMessage(text=prompt)
+        ai_response = await chat.send_message(user_message)
+        
+        # Parse AI response
+        try:
+            clean_response = ai_response.strip()
+            if clean_response.startswith('```json'):
+                clean_response = clean_response.replace('```json', '').replace('```', '').strip()
+            elif clean_response.startswith('```'):
+                clean_response = clean_response.replace('```', '').strip()
+            
+            roadmap_data = json.loads(clean_response)
+        except (json.JSONDecodeError, ValueError, KeyError):
+            # Fallback roadmap
+            roadmap_data = {
+                "detailed_analysis": f"Based on your quiz responses, you show strong potential for a career as a {career_title}. Your interests and skills align well with the requirements of this field. Your responses indicate a natural fit for this career path, with particular strengths in areas that are highly valued in this profession. The combination of your interests, work style preferences, and skill inclinations suggests you would find this career both fulfilling and successful.",
+                "strengths": context_analysis.get("strengths", ["Problem-solving skills", "Communication abilities", "Adaptability", "Learning mindset"]),
+                "areas_for_improvement": ["Technical skills", "Industry knowledge", "Professional network", "Domain expertise", "Leadership skills"],
+                "career_milestones": [
+                    {"milestone": "Complete relevant certification or training", "timeframe": "0-3 months", "description": "Gain foundational knowledge and credentials"},
+                    {"milestone": "Build portfolio projects", "timeframe": "3-6 months", "description": "Demonstrate practical skills and experience"},
+                    {"milestone": "Network with industry professionals", "timeframe": "6-9 months", "description": "Build relationships and learn from experts"},
+                    {"milestone": "Secure entry-level position", "timeframe": "6-12 months", "description": "Start professional career in the field"},
+                    {"milestone": "Develop specialized expertise", "timeframe": "1-2 years", "description": "Focus on specific area within the field"},
+                    {"milestone": "Take on leadership responsibilities", "timeframe": "2-3 years", "description": "Advance to senior roles and mentor others"}
+                ],
+                "recommended_timeline": "2-3 years to establish yourself professionally in this field with consistent effort and strategic skill development",
+                "industry_insights": f"The {career_title} field is experiencing growth with increasing opportunities for those who stay current with industry trends and continuously develop their skills. Market demand is strong for professionals who combine technical competency with strong communication and problem-solving abilities.",
+                "networking_suggestions": [
+                    "Join professional associations related to your field",
+                    "Attend industry conferences and workshops",
+                    "Connect with professionals on LinkedIn",
+                    "Participate in online communities and forums",
+                    "Seek informational interviews with industry veterans",
+                    "Join local meetups and professional groups"
+                ]
+            }
+        
+        # Save career roadmap
+        roadmap = CareerRoadmap(
+            user_id=user_id,
+            detailed_analysis=roadmap_data.get("detailed_analysis", ""),
+            strengths=roadmap_data.get("strengths", []),
+            areas_for_improvement=roadmap_data.get("areas_for_improvement", []),
+            career_milestones=roadmap_data.get("career_milestones", []),
+            recommended_timeline=roadmap_data.get("recommended_timeline", ""),
+            industry_insights=roadmap_data.get("industry_insights", ""),
+            networking_suggestions=roadmap_data.get("networking_suggestions", [])
+        )
+        
+        # Remove existing roadmap and save new one
+        await db.career_roadmaps.delete_one({"user_id": user_id})
+        await db.career_roadmaps.insert_one(roadmap.dict())
+        
+        return roadmap
+        
+    except Exception as e:
+        print(f"DEBUG: Career roadmap generation failed: {str(e)}")
+        # Fallback roadmap
+        roadmap = CareerRoadmap(
+            user_id=user_id,
+            detailed_analysis=f"This comprehensive roadmap will help you navigate your path to becoming a successful {career_title}. Based on your quiz responses, you have shown interests and aptitudes that align well with this career choice.",
+            strengths=["Analytical thinking", "Communication skills", "Problem-solving ability", "Adaptability", "Learning orientation"],
+            areas_for_improvement=["Industry-specific knowledge", "Technical skills", "Professional network", "Practical experience"],
+            career_milestones=[
+                {"milestone": "Complete foundational learning", "timeframe": "0-6 months", "description": "Build core knowledge and skills through courses and self-study"},
+                {"milestone": "Gain practical experience", "timeframe": "6-12 months", "description": "Apply skills through projects, internships, or volunteer work"},
+                {"milestone": "Secure professional role", "timeframe": "12-18 months", "description": "Transition to full-time position in the field"}
+            ],
+            recommended_timeline="18-24 months to establish a strong foundation in this career with dedicated effort",
+            industry_insights=f"The {career_title} field offers good growth opportunities for dedicated professionals who stay current with industry trends.",
+            networking_suggestions=["Join professional associations", "Attend industry events", "Build LinkedIn presence", "Connect with mentors", "Participate in professional communities"]
+        )
+        
+        await db.career_roadmaps.delete_one({"user_id": user_id})
+        await db.career_roadmaps.insert_one(roadmap.dict())
+        
+        return roadmap
+
 # Skill gap analysis with real course links
 def get_recommended_courses(skill: str) -> List[Dict[str, str]]:
     course_recommendations = {
