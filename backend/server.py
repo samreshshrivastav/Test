@@ -285,10 +285,18 @@ async def submit_quiz_answer(answer_data: dict, request: Request):
         }
 
 @api_router.post("/quiz/submit")
-async def submit_quiz(responses: Dict[str, str], request: Request):
+async def submit_quiz(request: Request):
+    """Complete the dynamic quiz and generate career suggestions"""
     user = await get_current_user(request)
     if not user:
         raise HTTPException(status_code=401, detail="Not authenticated")
+    
+    # Get user's dynamic quiz session
+    session = await db.dynamic_quiz_sessions.find_one({"user_id": user.id})
+    if not session or not session.get("responses"):
+        raise HTTPException(status_code=400, detail="No quiz responses found")
+    
+    responses = session["responses"]
     
     # Clear any existing career suggestions for this user to avoid duplicates
     await db.career_suggestions.delete_many({"user_id": user.id})
@@ -307,19 +315,44 @@ async def submit_quiz(responses: Dict[str, str], request: Request):
         )
         await db.quiz_responses.insert_one(quiz_response.dict())
     
-    # Mark user as quiz completed
+    # Mark user as quiz completed and session as complete
     await db.users.update_one(
         {"id": user.id},
         {"$set": {"quiz_completed": True}}
     )
+    await db.dynamic_quiz_sessions.update_one(
+        {"user_id": user.id},
+        {"$set": {"session_complete": True}}
+    )
     
-    # Generate AI career suggestions with unique session
-    career_suggestions = await generate_career_suggestions(user.id, responses)
+    # Generate AI career suggestions with enhanced context from dynamic responses
+    career_suggestions = await generate_enhanced_career_suggestions(user.id, responses)
     
     return {
-        "message": "Quiz submitted successfully",
+        "message": "Dynamic quiz completed successfully",
+        "total_questions_answered": len(responses),
         "career_suggestions": career_suggestions
     }
+
+@api_router.post("/quiz/reset")
+async def reset_quiz(request: Request):
+    """Reset the quiz to start over"""
+    user = await get_current_user(request)
+    if not user:
+        raise HTTPException(status_code=401, detail="Not authenticated")
+    
+    # Delete existing session and responses
+    await db.dynamic_quiz_sessions.delete_one({"user_id": user.id})
+    await db.quiz_responses.delete_one({"user_id": user.id})
+    await db.career_suggestions.delete_many({"user_id": user.id})
+    
+    # Mark user as not completed
+    await db.users.update_one(
+        {"id": user.id},
+        {"$set": {"quiz_completed": False}}
+    )
+    
+    return {"message": "Quiz reset successfully"}
 
 # Career suggestions endpoints
 @api_router.get("/career/suggestions")
