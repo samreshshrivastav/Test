@@ -634,14 +634,12 @@ const Dashboard = () => {
                   <div className="text-2xl font-bold">
                     {profile?.quiz_completed ? 'Completed' : 'Not Started'}
                   </div>
-                  {!profile?.quiz_completed && (
-                    <Button 
-                      onClick={() => setShowQuiz(true)}
-                      className="w-full mt-4"
-                    >
-                      Take Career Quiz
-                    </Button>
-                  )}
+                  <Button 
+                    onClick={() => setShowQuiz(true)}
+                    className="w-full mt-4"
+                  >
+                    {profile?.quiz_completed ? 'Retake Career Quiz' : 'Take Career Quiz'}
+                  </Button>
                 </CardContent>
               </Card>
 
