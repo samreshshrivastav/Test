@@ -850,12 +850,23 @@ const Dashboard = () => {
                   <div className="text-2xl font-bold">
                     {profile?.quiz_completed ? 'Completed' : 'Not Started'}
                   </div>
-                  <Button 
-                    onClick={() => setShowQuiz(true)}
-                    className="w-full mt-4"
-                  >
-                    {profile?.quiz_completed ? 'Retake Career Quiz' : 'Take Career Quiz'}
-                  </Button>
+                  <div className="space-y-2 mt-4">
+                    <Button 
+                      onClick={() => setShowQuiz(true)}
+                      className="w-full"
+                    >
+                      {profile?.quiz_completed ? 'Retake Dynamic Quiz' : 'Take Dynamic Quiz'}
+                    </Button>
+                    {profile?.quiz_completed && (
+                      <Button 
+                        onClick={resetQuiz}
+                        variant="outline"
+                        className="w-full text-sm"
+                      >
+                        🔄 Reset & Start Fresh
+                      </Button>
+                    )}
+                  </div>
                 </CardContent>
               </Card>
 
