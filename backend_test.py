@@ -599,20 +599,33 @@ class DynamicQuizAPITester:
         return all(features_found.values())
 
 def main():
-    print("🚀 Starting CareerMatch API Testing...")
-    print("Testing the updated CareerMatch application with recent fixes")
+    print("🚀 Starting Dynamic Quiz System Testing...")
+    print("Testing the NEW DYNAMIC QUIZ SYSTEM for CareerMatch")
     print("=" * 80)
     
-    tester = CareerMatchAPITester()
+    tester = DynamicQuizAPITester()
     
     # Test public endpoints
     print("\n📋 Testing Public Endpoints...")
     tester.test_quiz_questions()
     
+    # Test AI integration
+    print("\n🤖 Testing AI Integration...")
+    tester.test_ai_integration()
+    
+    # Test enhanced question features
+    tester.test_enhanced_question_features()
+    
+    # Test dynamic quiz flow simulation
+    tester.test_dynamic_quiz_flow_simulation()
+    
     # Test authentication required endpoints without auth
     print("\n🔒 Testing Protected Endpoints (Without Auth)...")
     tester.test_auth_me_without_token()
     tester.test_submit_quiz_without_auth()
+    tester.test_dynamic_quiz_next_question_without_auth()
+    tester.test_dynamic_quiz_answer_without_auth()
+    tester.test_dynamic_quiz_reset_without_auth()
     tester.test_career_suggestions_without_auth()
     tester.test_skill_gap_without_auth()
     tester.test_profile_without_auth()
