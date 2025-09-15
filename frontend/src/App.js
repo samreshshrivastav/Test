@@ -760,6 +760,17 @@ const Dashboard = () => {
     }
   };
 
+  const resetQuiz = async () => {
+    try {
+      await axios.post(`${API}/quiz/reset`, {}, { withCredentials: true });
+      setCareerSuggestions([]);
+      fetchProfile();
+      alert('Quiz reset successfully! You can now take a fresh assessment.');
+    } catch (error) {
+      console.error('Error resetting quiz:', error);
+    }
+  };
+
   if (showQuiz) {
     return <DynamicQuiz onComplete={handleQuizComplete} />;
   }
