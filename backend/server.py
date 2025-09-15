@@ -439,7 +439,7 @@ Format your response as JSON array with objects containing: career_title, descri
             suggestions_data = json.loads(ai_response)
             if not isinstance(suggestions_data, list):
                 suggestions_data = [suggestions_data]
-        except:
+        except (json.JSONDecodeError, ValueError, KeyError):
             # Fallback if JSON parsing fails
             suggestions_data = [
                 {
