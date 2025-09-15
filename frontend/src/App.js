@@ -508,6 +508,37 @@ const Dashboard = () => {
     fetchCareerSuggestions(); // Refresh career suggestions
   };
 
+  const generateCareerRoadmap = async (careerTitle) => {
+    try {
+      const response = await axios.post(
+        `${API}/career/roadmap/generate`, 
+        null,
+        { 
+          params: { career_title: careerTitle },
+          withCredentials: true 
+        }
+      );
+      setRoadmapData(response.data);
+      setSelectedCareerForRoadmap(careerTitle);
+      setShowRoadmap(true);
+    } catch (error) {
+      console.error('Error generating roadmap:', error);
+    }
+  };
+
+  const bookExpertConsultation = async () => {
+    try {
+      const response = await axios.post(
+        `${API}/career/roadmap/book-expert`,
+        { career_title: selectedCareerForRoadmap },
+        { withCredentials: true }
+      );
+      alert(`Expert consultation booked! ${response.data.message}. Booking ID: ${response.data.booking_id}`);
+    } catch (error) {
+      console.error('Error booking consultation:', error);
+    }
+  };
+
   if (showQuiz) {
     return <Quiz onComplete={handleQuizComplete} />;
   }
