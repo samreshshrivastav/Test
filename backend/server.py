@@ -454,42 +454,62 @@ async def generate_career_suggestions(user_id: str, responses: Dict[str, str]) -
             system_message=f"You are an expert career counselor AI. {selected_seed} Always provide completely different career recommendations for each analysis - never repeat the same careers."
         ).with_model("openai", "gpt-4o")
         
-        prompt = f"""ANALYZE these quiz responses and generate 3 COMPLETELY DIFFERENT career recommendations. Each must be unique and personalized.
+        # Add context from responses to force personalization
+        interests_mentioned = []
+        skills_mentioned = []
+        for question_id, answer in responses.items():
+            question = await db.quiz_questions.find_one({"id": question_id})
+            if question:
+                if question.get('category') == 'interests' and 'Technology' in answer:
+                    interests_mentioned.append('Technology')
+                elif question.get('category') == 'interests' and 'Creative' in answer:
+                    interests_mentioned.append('Creative')
+                elif question.get('category') == 'skills' and 'Expert' in answer:
+                    skills_mentioned.append('Advanced Technical')
+                elif question.get('category') == 'skills' and 'Leadership' in answer:
+                    skills_mentioned.append('Leadership')
+        
+        context_hint = f"Focus on careers that align with: {', '.join(interests_mentioned + skills_mentioned)}" if interests_mentioned or skills_mentioned else "Consider diverse career options"
+        
+        prompt = f"""USER PROFILE ANALYSIS - Generate 3 UNIQUE career recommendations
 
 QUIZ RESPONSES:
 {response_summary}
 
-CRITICAL INSTRUCTIONS:
-- Generate 3 DIFFERENT career paths (never repeat the same careers)
-- Match each career to SPECIFIC quiz responses 
-- Calculate different match percentages for each career
-- Be creative - consider unconventional but fitting career matches
+PERSONALIZATION CONTEXT: {context_hint}
 
-RESPOND ONLY WITH VALID JSON (no markdown, no extra text):
+MANDATORY REQUIREMENTS:
+1. Each career MUST be completely different (no overlapping job titles)
+2. Match percentages MUST be different for each career
+3. Base recommendations on SPECIFIC quiz answers above
+4. Include diverse industries and roles
 
+AVOID these common careers: Software Developer, Data Analyst, Project Manager, Business Analyst
+
+OUTPUT FORMAT (JSON only, no markdown):
 [
   {{
-    "career_title": "Specific Unique Career Title 1",
-    "description": "Why this specific career matches their quiz responses...",
-    "match_percentage": 85.5,
+    "career_title": "Unique Career Title Based on Responses",
+    "description": "Specific explanation connecting this career to their quiz answers...",
+    "match_percentage": 87.0,
     "required_skills": ["Skill1", "Skill2", "Skill3", "Skill4", "Skill5"],
-    "growth_potential": "High/Medium/Low - specific reason",
+    "growth_potential": "High/Medium/Low - industry-specific reason",
     "average_salary": "$XX,000 - $XX,000"
   }},
   {{
-    "career_title": "Different Career Title 2", 
-    "description": "Different reasoning based on their responses...",
-    "match_percentage": 78.0,
+    "career_title": "Second Different Career Title",
+    "description": "Different reasoning based on different aspects of their responses...",
+    "match_percentage": 79.0,
     "required_skills": ["DiffSkill1", "DiffSkill2", "DiffSkill3", "DiffSkill4", "DiffSkill5"],
     "growth_potential": "Different growth explanation",
     "average_salary": "$XX,000 - $XX,000"
   }},
   {{
-    "career_title": "Third Unique Career Title",
-    "description": "Third career match explanation...",
-    "match_percentage": 72.5,
-    "required_skills": ["ThirdSkill1", "ThirdSkill2", "ThirdSkill3", "ThirdSkill4", "ThirdSkill5"],
-    "growth_potential": "Third growth potential explanation", 
+    "career_title": "Third Distinct Career Option",
+    "description": "Third unique match explanation...",
+    "match_percentage": 71.0,
+    "required_skills": ["Skill6", "Skill7", "Skill8", "Skill9", "Skill10"],
+    "growth_potential": "Third growth assessment",
     "average_salary": "$XX,000 - $XX,000"
   }}
 ]"""
