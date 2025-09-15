@@ -733,17 +733,15 @@ const Dashboard = () => {
     try {
       const response = await axios.post(
         `${API}/career/roadmap/generate`, 
-        null,
-        { 
-          params: { career_title: careerTitle },
-          withCredentials: true 
-        }
+        { career_title: careerTitle },
+        { withCredentials: true }
       );
       setRoadmapData(response.data);
       setSelectedCareerForRoadmap(careerTitle);
       setShowRoadmap(true);
     } catch (error) {
       console.error('Error generating roadmap:', error);
+      alert('Error generating career roadmap. Please try again.');
     }
   };
 
