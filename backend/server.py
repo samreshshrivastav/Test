@@ -204,12 +204,85 @@ async def get_current_user_info(request: Request):
 # Quiz endpoints
 @api_router.get("/quiz/questions")
 async def get_quiz_questions():
+    """Get all questions (for admin/testing purposes)"""
     questions = await db.quiz_questions.find().to_list(length=None)
     if not questions:
-        # Seed quiz questions if empty
         await seed_quiz_questions()
         questions = await db.quiz_questions.find().to_list(length=None)
     return [QuizQuestion(**q) for q in questions]
+
+@api_router.get("/quiz/next-question")
+async def get_next_question(request: Request):
+    """Get the next question for the user based on their previous responses"""
+    user = await get_current_user(request)
+    if not user:
+        raise HTTPException(status_code=401, detail="Not authenticated")
+    
+    # Get user's current responses
+    quiz_session = await db.dynamic_quiz_sessions.find_one({"user_id": user.id})
+    responses = quiz_session.get("responses", {}) if quiz_session else {}
+    
+    # Get next question
+    next_question = await get_next_question_for_user(user.id, responses)
+    
+    if next_question:
+        return {
+            "question": next_question,
+            "progress": len(responses),
+            "has_more": True
+        }
+    else:
+        return {
+            "question": None,
+            "progress": len(responses),
+            "has_more": False,
+            "message": "Quiz completed! Ready to generate career suggestions."
+        }
+
+@api_router.post("/quiz/answer")
+async def submit_quiz_answer(answer_data: dict, request: Request):
+    """Submit a single answer and get the next question"""
+    user = await get_current_user(request)
+    if not user:
+        raise HTTPException(status_code=401, detail="Not authenticated")
+    
+    question_id = answer_data.get("question_id")
+    answer = answer_data.get("answer")
+    
+    if not question_id or not answer:
+        raise HTTPException(status_code=400, detail="Question ID and answer are required")
+    
+    # Update user's responses
+    session = await db.dynamic_quiz_sessions.find_one({"user_id": user.id})
+    if session:
+        session["responses"][question_id] = answer
+        await db.dynamic_quiz_sessions.update_one(
+            {"user_id": user.id},
+            {"$set": {"responses": session["responses"]}}
+        )
+    else:
+        new_session = DynamicQuizSession(
+            user_id=user.id,
+            responses={question_id: answer}
+        )
+        await db.dynamic_quiz_sessions.insert_one(new_session.dict())
+    
+    # Get next question
+    next_question = await get_next_question_for_user(user.id, {question_id: answer})
+    
+    if next_question:
+        return {
+            "question": next_question,
+            "progress": len(session["responses"]) if session else 1,
+            "has_more": True
+        }
+    else:
+        return {
+            "question": None,
+            "progress": len(session["responses"]) if session else 1,
+            "has_more": False,
+            "message": "Quiz completed! Ready to generate career suggestions."
+        }
 
 @api_router.post("/quiz/submit")
 async def submit_quiz(responses: Dict[str, str], request: Request):
