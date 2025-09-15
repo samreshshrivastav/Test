@@ -552,8 +552,12 @@ const Dashboard = () => {
     return <Quiz onComplete={handleQuizComplete} />;
   }
 
+  if (showRoadmap && roadmapData) {
+    return <CareerRoadmap roadmap={roadmapData} careerTitle={selectedCareerForRoadmap} onBack={() => setShowRoadmap(false)} onBookExpert={bookExpertConsultation} />;
+  }
+
   if (careerSuggestions.length > 0 && !profile?.quiz_completed) {
-    return <CareerSuggestions suggestions={careerSuggestions} />;
+    return <CareerSuggestions suggestions={careerSuggestions} onGenerateRoadmap={generateCareerRoadmap} />;
   }
 
   return (
