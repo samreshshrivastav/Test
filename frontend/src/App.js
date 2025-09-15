@@ -502,6 +502,7 @@ const Dashboard = () => {
     setCareerSuggestions(suggestions);
     setShowQuiz(false);
     fetchProfile();
+    fetchCareerSuggestions(); // Refresh career suggestions
   };
 
   if (showQuiz) {
