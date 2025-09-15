@@ -57,6 +57,7 @@ class QuizQuestion(BaseModel):
     industry_context: Optional[str] = None  # technology, business, creative, healthcare, etc.
     follow_up_mapping: Optional[Dict[str, str]] = None  # Maps answers to next question categories
     importance_weight: float = 1.0  # How much this question influences career suggestions
+    tree_category: Optional[str] = None  # starter, technology_deep_dive, business_deep_dive, etc.
 
 class DynamicQuizSession(BaseModel):
     id: str = Field(default_factory=lambda: str(uuid.uuid4()))
