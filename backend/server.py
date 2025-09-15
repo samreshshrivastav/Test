@@ -203,12 +203,22 @@ async def submit_quiz(responses: Dict[str, str], request: Request):
     if not user:
         raise HTTPException(status_code=401, detail="Not authenticated")
     
-    # Save quiz response
-    quiz_response = QuizResponse(
-        user_id=user.id,
-        responses=responses
-    )
-    await db.quiz_responses.insert_one(quiz_response.dict())
+    # Clear any existing career suggestions for this user to avoid duplicates
+    await db.career_suggestions.delete_many({"user_id": user.id})
+    
+    # Save quiz response (update existing or create new)
+    existing_response = await db.quiz_responses.find_one({"user_id": user.id})
+    if existing_response:
+        await db.quiz_responses.update_one(
+            {"user_id": user.id},
+            {"$set": {"responses": responses, "completed_at": datetime.now(timezone.utc)}}
+        )
+    else:
+        quiz_response = QuizResponse(
+            user_id=user.id,
+            responses=responses
+        )
+        await db.quiz_responses.insert_one(quiz_response.dict())
     
     # Mark user as quiz completed
     await db.users.update_one(
@@ -216,7 +226,7 @@ async def submit_quiz(responses: Dict[str, str], request: Request):
         {"$set": {"quiz_completed": True}}
     )
     
-    # Generate AI career suggestions
+    # Generate AI career suggestions with unique session
     career_suggestions = await generate_career_suggestions(user.id, responses)
     
     return {
