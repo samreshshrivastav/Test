@@ -1090,6 +1090,272 @@ OUTPUT FORMAT (JSON only, no markdown):
         
         print(f"DEBUG: Final career suggestions for user {user_id}: {[s.career_title for s in career_suggestions]}")
         return career_suggestions
+
+async def generate_enhanced_career_suggestions(user_id: str, responses: Dict[str, str]) -> List[CareerSuggestion]:
+    """Generate career suggestions with enhanced context from dynamic quiz responses"""
+    try:
+        # Analyze responses to build rich context
+        context_analysis = await analyze_dynamic_responses(responses)
+        
+        # Prepare detailed response summary with context
+        response_summary = ""
+        for question_id, answer in responses.items():
+            question = await db.quiz_questions.find_one({"id": question_id})
+            if question:
+                response_summary += f"Q: {question['question']}\nA: {answer}\n"
+                if question.get('industry_context'):
+                    response_summary += f"Context: {question['industry_context']}\n"
+                response_summary += "\n"
+        
+        # Create LLM chat instance with unique session ID and enhanced context
+        import random
+        unique_session_id = f"enhanced_career_{user_id}_{int(time.time())}_{random.randint(1000, 9999)}"
+        
+        # Enhanced system message based on analysis
+        system_message = f"""You are an expert career counselor with deep industry knowledge. 
+        
+        CONTEXT ANALYSIS:
+        - Primary Interest Area: {context_analysis['primary_area']}
+        - Key Strengths: {', '.join(context_analysis['strengths'])}
+        - Work Style Preferences: {', '.join(context_analysis['work_style'])}
+        - Industry Alignment: {context_analysis['industry_alignment']}
+        
+        Provide highly personalized, creative career recommendations that align with this specific profile."""
+        
+        chat = LlmChat(
+            api_key=EMERGENT_LLM_KEY,
+            session_id=unique_session_id,
+            system_message=system_message
+        ).with_model("openai", "gpt-4o")
+        
+        # Enhanced prompt with context
+        prompt = f"""Based on this comprehensive career assessment, provide 3 HIGHLY PERSONALIZED career recommendations.
+
+DETAILED ASSESSMENT RESULTS:
+{response_summary}
+
+ANALYSIS INSIGHTS:
+- Primary Interest: {context_analysis['primary_area']}
+- Strongest Skills: {', '.join(context_analysis['strengths'])}
+- Preferred Work Style: {', '.join(context_analysis['work_style'])}
+- Industry Fit: {context_analysis['industry_alignment']}
+
+REQUIREMENTS:
+1. Each career must be UNIQUE and specifically tailored to this profile
+2. Include SPECIFIC reasons why each career matches their responses
+3. Consider both traditional and emerging career paths
+4. Match percentages should reflect actual fit (not generic)
+
+RESPOND WITH VALID JSON:
+[
+  {{
+    "career_title": "Highly Specific Career Title",
+    "description": "Detailed explanation of why this career perfectly matches their specific responses and interests...",
+    "match_percentage": 89.5,
+    "required_skills": ["Specific skill based on responses", "Another relevant skill", "Third skill", "Fourth skill", "Fifth skill"],
+    "growth_potential": "High/Medium/Low with specific industry reasoning",
+    "average_salary": "$XX,000 - $XX,000"
+  }}
+]"""
+
+        user_message = UserMessage(text=prompt)
+        ai_response = await chat.send_message(user_message)
+        
+        # Debug logging
+        print(f"DEBUG: Enhanced AI Response for user {user_id}: {ai_response[:300]}...")
+        
+        # Parse AI response with better error handling
+        try:
+            clean_response = ai_response.strip()
+            if clean_response.startswith('```json'):
+                clean_response = clean_response.replace('```json', '').replace('```', '').strip()
+            elif clean_response.startswith('```'):
+                clean_response = clean_response.replace('```', '').strip()
+            
+            suggestions_data = json.loads(clean_response)
+            if not isinstance(suggestions_data, list):
+                suggestions_data = [suggestions_data]
+            
+            print(f"DEBUG: Successfully parsed {len(suggestions_data)} enhanced AI suggestions")
+            
+        except (json.JSONDecodeError, ValueError, KeyError) as e:
+            print(f"DEBUG: Enhanced JSON parsing failed: {str(e)}")
+            
+            # Create context-aware fallback suggestions
+            suggestions_data = create_contextual_fallback_suggestions(context_analysis)
+        
+        # Validate and ensure diversity
+        career_titles = [s.get("career_title", "").lower() for s in suggestions_data[:3]]
+        if len(set(career_titles)) < 3:
+            print(f"DEBUG: AI generated duplicate careers, using context-aware fallback")
+            suggestions_data = create_contextual_fallback_suggestions(context_analysis)
+        
+        # Save career suggestions
+        career_suggestions = []
+        for suggestion in suggestions_data[:3]:
+            career_suggestion = CareerSuggestion(
+                user_id=user_id,
+                career_title=suggestion.get("career_title", "Unknown Career"),
+                description=suggestion.get("description", "Career description not available."),
+                match_percentage=float(suggestion.get("match_percentage", 70.0)),
+                required_skills=suggestion.get("required_skills", []),
+                growth_potential=suggestion.get("growth_potential", "Medium"),
+                average_salary=suggestion.get("average_salary", "$50,000 - $80,000")
+            )
+            career_suggestions.append(career_suggestion)
+            await db.career_suggestions.insert_one(career_suggestion.dict())
+        
+        print(f"DEBUG: Final enhanced career suggestions for user {user_id}: {[s.career_title for s in career_suggestions]}")
+        return career_suggestions
+        
+    except Exception as e:
+        print(f"DEBUG: Enhanced career generation failed: {str(e)}")
+        # Fallback to original method
+        return await generate_career_suggestions(user_id, responses)
+
+async def analyze_dynamic_responses(responses: Dict[str, str]) -> Dict[str, any]:
+    """Analyze dynamic quiz responses to extract key insights"""
+    
+    analysis = {
+        "primary_area": "general",
+        "strengths": [],
+        "work_style": [],
+        "industry_alignment": "mixed"
+    }
+    
+    # Analyze primary interest area
+    starter_response = responses.get("starter_work_environment", "")
+    if "tech" in starter_response.lower():
+        analysis["primary_area"] = "technology"
+        analysis["industry_alignment"] = "technology-focused"
+    elif "business" in starter_response.lower():
+        analysis["primary_area"] = "business"
+        analysis["industry_alignment"] = "business-oriented"
+    elif "creative" in starter_response.lower():
+        analysis["primary_area"] = "creative"
+        analysis["industry_alignment"] = "creative-focused"
+    elif "people" in starter_response.lower():
+        analysis["primary_area"] = "people-focused"
+        analysis["industry_alignment"] = "people-centered"
+    
+    # Analyze specific strengths based on tech responses
+    tech_area = responses.get("tech_software_area", "")
+    if "UI/UX" in tech_area:
+        analysis["strengths"].extend(["Design Thinking", "User Experience", "Visual Design"])
+    elif "Coding" in tech_area:
+        analysis["strengths"].extend(["Programming", "Problem Solving", "Technical Skills"])
+    elif "Data Analysis" in tech_area:
+        analysis["strengths"].extend(["Data Analysis", "Statistical Thinking", "Pattern Recognition"])
+    elif "DevOps" in tech_area:
+        analysis["strengths"].extend(["System Administration", "Infrastructure", "Automation"])
+    
+    # Analyze leadership and communication
+    leadership = responses.get("leadership_style", "")
+    if "Visionary" in leadership:
+        analysis["strengths"].append("Strategic Vision")
+    elif "Collaborative" in leadership:
+        analysis["strengths"].append("Team Collaboration")
+    elif "Analytical" in leadership:
+        analysis["strengths"].append("Data-Driven Leadership")
+    
+    # Analyze work style preferences
+    work_style = responses.get("tech_work_style", "") or responses.get("work_energy_pattern", "")
+    if "Solo" in work_style:
+        analysis["work_style"].append("Independent Work")
+    elif "Collaborative" in work_style:
+        analysis["work_style"].append("Team-Oriented")
+    elif "Fast prototyping" in work_style:
+        analysis["work_style"].append("Rapid Iteration")
+    
+    return analysis
+
+def create_contextual_fallback_suggestions(context_analysis: Dict[str, any]) -> List[Dict]:
+    """Create contextual fallback suggestions based on analysis"""
+    
+    primary_area = context_analysis["primary_area"]
+    
+    if primary_area == "technology":
+        return [
+            {
+                "career_title": "Full-Stack Developer",
+                "description": "Perfect match for your technology focus and coding interests. Build complete web applications from front-end to back-end.",
+                "match_percentage": 87.0,
+                "required_skills": ["JavaScript", "Python", "React", "Node.js", "Database Design"],
+                "growth_potential": "High - Tech industry continues rapid expansion",
+                "average_salary": "$75,000 - $130,000"
+            },
+            {
+                "career_title": "UX/UI Designer",
+                "description": "Ideal for combining your tech interest with creative problem-solving. Design user-friendly digital experiences.",
+                "match_percentage": 83.0,
+                "required_skills": ["Design Thinking", "Figma", "User Research", "Prototyping", "Visual Design"],
+                "growth_potential": "High - Digital transformation driving demand",
+                "average_salary": "$70,000 - $120,000"
+            },
+            {
+                "career_title": "DevOps Engineer",
+                "description": "Perfect for your tech focus and systematic approach. Bridge development and operations for efficient software delivery.",
+                "match_percentage": 79.0,
+                "required_skills": ["Cloud Platforms", "Docker", "CI/CD", "Monitoring", "Automation"],
+                "growth_potential": "Very High - Critical for modern software development",
+                "average_salary": "$85,000 - $150,000"
+            }
+        ]
+    elif primary_area == "business":
+        return [
+            {
+                "career_title": "Product Manager",
+                "description": "Excellent fit for your business acumen and strategic thinking. Lead product development from conception to launch.",
+                "match_percentage": 88.0,
+                "required_skills": ["Strategic Planning", "Market Analysis", "Leadership", "Communication", "Data Analysis"],
+                "growth_potential": "High - Growing demand in tech and traditional industries",
+                "average_salary": "$85,000 - $140,000"
+            },
+            {
+                "career_title": "Management Consultant",
+                "description": "Perfect for your analytical and business-focused mindset. Help organizations solve complex business challenges.",
+                "match_percentage": 84.0,
+                "required_skills": ["Problem Solving", "Business Analysis", "Presentation", "Client Management", "Strategic Thinking"],
+                "growth_potential": "High - Organizations need strategic guidance",
+                "average_salary": "$80,000 - $150,000"
+            },
+            {
+                "career_title": "Business Intelligence Analyst",
+                "description": "Great match for your business interest and analytical approach. Turn data into actionable business insights.",
+                "match_percentage": 80.0,
+                "required_skills": ["Data Analysis", "SQL", "Business Intelligence Tools", "Reporting", "Statistics"],
+                "growth_potential": "High - Data-driven decision making essential",
+                "average_salary": "$65,000 - $110,000"
+            }
+        ]
+    else:
+        # Creative or people-focused fallback
+        return [
+            {
+                "career_title": "Creative Director",
+                "description": "Excellent match for your creative interests and leadership style. Guide creative projects and teams.",
+                "match_percentage": 85.0,
+                "required_skills": ["Creative Leadership", "Design Strategy", "Team Management", "Brand Development", "Visual Communication"],
+                "growth_potential": "Medium to High - Creative industries evolving",
+                "average_salary": "$70,000 - $120,000"
+            },
+            {
+                "career_title": "Learning & Development Specialist",
+                "description": "Perfect for your people focus and communication skills. Help others grow and develop professionally.",
+                "match_percentage": 82.0,
+                "required_skills": ["Training Design", "Communication", "Psychology", "E-Learning", "Assessment"],
+                "growth_potential": "High - Organizations prioritizing employee development",
+                "average_salary": "$55,000 - $95,000"
+            },
+            {
+                "career_title": "Content Strategy Manager",
+                "description": "Great fit for your creative and strategic thinking. Develop content strategies that engage audiences.",
+                "match_percentage": 78.0,
+                "required_skills": ["Content Strategy", "Writing", "Digital Marketing", "Analytics", "Brand Management"],
+                "growth_potential": "High - Content marketing continues growing",
+                "average_salary": "$60,000 - $100,000"
+            }
+        ]
         
     except Exception:
         # Fallback career suggestions
