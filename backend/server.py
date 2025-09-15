@@ -613,29 +613,55 @@ async def generate_skill_gap_analysis(user_id: str, career_title: str, responses
 def get_recommended_courses(skill: str) -> List[Dict[str, str]]:
     course_recommendations = {
         "Programming": [
-            {"title": "Complete Python Bootcamp", "provider": "Udemy", "duration": "40 hours", "url": "https://udemy.com"},
-            {"title": "JavaScript Fundamentals", "provider": "Coursera", "duration": "30 hours", "url": "https://coursera.org"}
+            {"title": "Complete Python Bootcamp From Zero to Hero", "provider": "Udemy", "duration": "22 hours", "url": "https://www.udemy.com/course/complete-python-bootcamp/"},
+            {"title": "JavaScript Algorithms and Data Structures", "provider": "freeCodeCamp", "duration": "300 hours", "url": "https://www.freecodecamp.org/learn/javascript-algorithms-and-data-structures/"},
+            {"title": "CS50's Introduction to Computer Science", "provider": "edX", "duration": "12 weeks", "url": "https://www.edx.org/course/introduction-computer-science-harvardx-cs50x"}
         ],
         "Data Analysis": [
-            {"title": "Data Analysis with Python", "provider": "edX", "duration": "50 hours", "url": "https://edx.org"},
-            {"title": "Excel Data Analysis", "provider": "LinkedIn Learning", "duration": "20 hours", "url": "https://linkedin.com/learning"}
+            {"title": "Google Data Analytics Professional Certificate", "provider": "Coursera", "duration": "6 months", "url": "https://www.coursera.org/professional-certificates/google-data-analytics"},
+            {"title": "Python for Data Science and Machine Learning", "provider": "Udemy", "duration": "25 hours", "url": "https://www.udemy.com/course/python-for-data-science-and-machine-learning-bootcamp/"},
+            {"title": "Data Analysis with Python", "provider": "freeCodeCamp", "duration": "10 hours", "url": "https://www.freecodecamp.org/learn/data-analysis-with-python/"}
         ],
         "Communication": [
-            {"title": "Effective Communication Skills", "provider": "Coursera", "duration": "25 hours", "url": "https://coursera.org"},
-            {"title": "Public Speaking Mastery", "provider": "Udemy", "duration": "15 hours", "url": "https://udemy.com"}
+            {"title": "Improve Your English Communication Skills", "provider": "Coursera", "duration": "6 weeks", "url": "https://www.coursera.org/specializations/improve-english"},
+            {"title": "The Complete Communication Skills Master Class", "provider": "Udemy", "duration": "23 hours", "url": "https://www.udemy.com/course/the-complete-communication-skills-master-class-for-life/"},
+            {"title": "Professional Communication", "provider": "LinkedIn Learning", "duration": "2 hours", "url": "https://www.linkedin.com/learning/business-communication-foundations"}
         ],
         "Leadership": [
-            {"title": "Leadership Principles", "provider": "edX", "duration": "35 hours", "url": "https://edx.org"},
-            {"title": "Team Management", "provider": "LinkedIn Learning", "duration": "30 hours", "url": "https://linkedin.com/learning"}
+            {"title": "Leadership and Management Certificate", "provider": "Coursera", "duration": "4 months", "url": "https://www.coursera.org/professional-certificates/leadership-management"},
+            {"title": "Leadership: Practical Leadership Skills", "provider": "Udemy", "duration": "2 hours", "url": "https://www.udemy.com/course/leadership-practical-leadership-skills/"},
+            {"title": "Strategic Leadership and Management", "provider": "edX", "duration": "8 weeks", "url": "https://www.edx.org/course/strategic-leadership-and-management"}
         ],
         "Digital Marketing": [
-            {"title": "Digital Marketing Specialization", "provider": "Coursera", "duration": "60 hours", "url": "https://coursera.org"},
-            {"title": "SEO Fundamentals", "provider": "Udemy", "duration": "25 hours", "url": "https://udemy.com"}
+            {"title": "Google Digital Marketing & E-commerce Certificate", "provider": "Coursera", "duration": "6 months", "url": "https://www.coursera.org/professional-certificates/google-digital-marketing-ecommerce"},
+            {"title": "Digital Marketing Complete Course", "provider": "Udemy", "duration": "23 hours", "url": "https://www.udemy.com/course/learn-digital-marketing-course/"},
+            {"title": "HubSpot Content Marketing Course", "provider": "HubSpot Academy", "duration": "5 hours", "url": "https://academy.hubspot.com/courses/content-marketing"}
+        ],
+        "Project Management": [
+            {"title": "Google Project Management Certificate", "provider": "Coursera", "duration": "6 months", "url": "https://www.coursera.org/professional-certificates/google-project-management"},
+            {"title": "PMP Certification Training", "provider": "Udemy", "duration": "35 hours", "url": "https://www.udemy.com/course/pmp-pmbok6-35-pdus/"},
+            {"title": "Introduction to Project Management", "provider": "edX", "duration": "6 weeks", "url": "https://www.edx.org/course/introduction-to-project-management"}
+        ],
+        "Analytical Thinking": [
+            {"title": "Critical Thinking Skills for University Success", "provider": "Coursera", "duration": "4 weeks", "url": "https://www.coursera.org/learn/critical-thinking-skills"},
+            {"title": "Problem Solving and Critical Thinking", "provider": "LinkedIn Learning", "duration": "1 hour", "url": "https://www.linkedin.com/learning/problem-solving-and-critical-thinking"},
+            {"title": "Analytical Thinking for Problem Solving", "provider": "Udemy", "duration": "3 hours", "url": "https://www.udemy.com/course/analytical-thinking/"}
+        ],
+        "Technology": [
+            {"title": "Google IT Support Professional Certificate", "provider": "Coursera", "duration": "6 months", "url": "https://www.coursera.org/professional-certificates/google-it-support"},
+            {"title": "CompTIA A+ Complete Course", "provider": "Udemy", "duration": "19 hours", "url": "https://www.udemy.com/course/new-comptia-a-2019-certification-1001-the-total-course/"},
+            {"title": "Introduction to Cloud Computing", "provider": "edX", "duration": "4 weeks", "url": "https://www.edx.org/course/introduction-to-cloud-computing"}
+        ],
+        "Creativity": [
+            {"title": "Adobe Creative Suite Masterclass", "provider": "Udemy", "duration": "30 hours", "url": "https://www.udemy.com/course/adobe-cc-masterclass-photoshop-illustrator-indesign-and-more/"},
+            {"title": "Creative Thinking Techniques", "provider": "LinkedIn Learning", "duration": "2 hours", "url": "https://www.linkedin.com/learning/creative-thinking-techniques"},
+            {"title": "Design Thinking for Innovation", "provider": "Coursera", "duration": "4 weeks", "url": "https://www.coursera.org/learn/uva-darden-design-thinking-innovation"}
         ]
     }
     
     return course_recommendations.get(skill, [
-        {"title": f"{skill} Fundamentals", "provider": "Online Learning Platform", "duration": "30 hours", "url": "#"}
+        {"title": f"Introduction to {skill}", "provider": "Coursera", "duration": "4-6 weeks", "url": f"https://www.coursera.org/search?query={skill.replace(' ', '%20')}"},
+        {"title": f"{skill} Fundamentals", "provider": "Udemy", "duration": "10-20 hours", "url": f"https://www.udemy.com/courses/search/?q={skill.replace(' ', '+')}"}
     ])
 
 async def extract_user_skills(user_id: str) -> List[str]:
