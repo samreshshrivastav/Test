@@ -228,12 +228,13 @@ class DynamicQuizAPITester:
         """Test new career roadmap endpoints without authentication"""
         print("\n🛣️  Testing Career Roadmap Endpoints (No Auth)...")
         
-        # Test generate roadmap
+        # Test generate roadmap - should be POST with data in body, not query param
         success1, _ = self.run_test(
             "Generate Career Roadmap (No Auth)",
             "POST",
-            "career/roadmap/generate?career_title=Software%20Developer",
-            401
+            "career/roadmap/generate",
+            401,
+            data={"career_title": "Software Developer"}
         )
         
         # Test get roadmap
