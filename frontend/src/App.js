@@ -878,7 +878,7 @@ const Dashboard = () => {
             ) : (
               <div>
                 {careerSuggestions.length > 0 ? (
-                  <CareerSuggestions suggestions={careerSuggestions} />
+                  <CareerSuggestions suggestions={careerSuggestions} onGenerateRoadmap={generateCareerRoadmap} />
                 ) : (
                   <Card>
                     <CardHeader>
