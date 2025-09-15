@@ -238,7 +238,7 @@ async def get_skill_gap_analysis(career_title: str, request: Request):
 
 # Employer endpoints
 @api_router.get("/employer/candidates")
-async def get_candidates(skill: Optional[str] = None, request: Request):
+async def get_candidates(request: Request, skill: Optional[str] = None):
     user = await get_current_user(request)
     if not user or user.role != "employer":
         raise HTTPException(status_code=403, detail="Access denied")
