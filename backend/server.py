@@ -434,12 +434,24 @@ async def generate_career_suggestions(user_id: str, responses: Dict[str, str]) -
             if question:
                 response_summary += f"Q: {question['question']}\nA: {answer}\n\n"
         
-        # Create LLM chat instance with unique session ID
-        unique_session_id = f"career_analysis_{user_id}_{int(time.time())}"
+        # Create LLM chat instance with unique session ID and randomness
+        import random
+        unique_session_id = f"career_analysis_{user_id}_{int(time.time())}_{random.randint(1000, 9999)}"
+        
+        # Add randomness to force different suggestions
+        creativity_seeds = [
+            "Think outside the box and suggest unconventional but fitting careers.",
+            "Consider emerging careers and modern job roles that match this profile.",
+            "Focus on unique career combinations that blend multiple interests.",
+            "Explore niche specializations within broader career fields.",
+            "Consider both traditional and innovative career paths."
+        ]
+        selected_seed = random.choice(creativity_seeds)
+        
         chat = LlmChat(
             api_key=EMERGENT_LLM_KEY,
             session_id=unique_session_id,
-            system_message="You are an expert career counselor AI. Provide unique, personalized career recommendations based on the specific quiz responses. Be creative and consider the nuances in the answers to suggest diverse career paths."
+            system_message=f"You are an expert career counselor AI. {selected_seed} Always provide completely different career recommendations for each analysis - never repeat the same careers."
         ).with_model("openai", "gpt-4o")
         
         prompt = f"""ANALYZE these quiz responses and generate 3 COMPLETELY DIFFERENT career recommendations. Each must be unique and personalized.
