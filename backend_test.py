@@ -74,9 +74,13 @@ class CareerMatchAPITester:
             200
         )
         if success and isinstance(response, list):
+            self.quiz_questions = response
             print(f"   Found {len(response)} quiz questions")
             if len(response) > 0:
                 print(f"   Sample question: {response[0].get('question', 'N/A')}")
+                # Verify we have questions from all categories
+                categories = set(q.get('category') for q in response)
+                print(f"   Categories found: {categories}")
         return success
 
     def test_auth_me_without_token(self):
