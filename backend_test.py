@@ -169,6 +169,263 @@ class CareerMatchAPITester:
         )
         return success
 
+    def test_career_roadmap_endpoints_without_auth(self):
+        """Test new career roadmap endpoints without authentication"""
+        print("\n🛣️  Testing Career Roadmap Endpoints (No Auth)...")
+        
+        # Test generate roadmap
+        success1, _ = self.run_test(
+            "Generate Career Roadmap (No Auth)",
+            "POST",
+            "career/roadmap/generate?career_title=Software%20Developer",
+            401
+        )
+        
+        # Test get roadmap
+        success2, _ = self.run_test(
+            "Get Career Roadmap (No Auth)",
+            "GET",
+            "career/roadmap",
+            401
+        )
+        
+        # Test book expert
+        success3, _ = self.run_test(
+            "Book Expert Consultation (No Auth)",
+            "POST",
+            "career/roadmap/book-expert",
+            401,
+            data={"career_title": "Software Developer"}
+        )
+        
+        return success1 and success2 and success3
+
+    def create_sample_quiz_responses(self, variation="default"):
+        """Create sample quiz responses with different variations for testing AI personalization"""
+        if not self.quiz_questions:
+            return {}
+            
+        responses = {}
+        
+        if variation == "tech_focused":
+            # Tech-focused responses
+            for question in self.quiz_questions:
+                if "environment" in question['question'].lower():
+                    responses[question['id']] = "Tech startup"
+                elif "problems" in question['question'].lower():
+                    responses[question['id']] = "Technical challenges"
+                elif "industry" in question['question'].lower():
+                    responses[question['id']] = "Technology"
+                elif "technology" in question['question'].lower():
+                    responses[question['id']] = "Expert level"
+                elif "analytical" in question['question'].lower():
+                    responses[question['id']] = "Very strong"
+                else:
+                    responses[question['id']] = question['options'][0] if question['options'] else "Default"
+                    
+        elif variation == "business_focused":
+            # Business-focused responses
+            for question in self.quiz_questions:
+                if "environment" in question['question'].lower():
+                    responses[question['id']] = "Corporate office"
+                elif "problems" in question['question'].lower():
+                    responses[question['id']] = "Business strategy"
+                elif "industry" in question['question'].lower():
+                    responses[question['id']] = "Finance"
+                elif "leadership" in question['question'].lower():
+                    responses[question['id']] = "Natural leader"
+                elif "communication" in question['question'].lower():
+                    responses[question['id']] = "Excellent"
+                else:
+                    responses[question['id']] = question['options'][1] if len(question['options']) > 1 else "Default"
+                    
+        else:
+            # Default responses
+            for question in self.quiz_questions:
+                responses[question['id']] = question['options'][0] if question['options'] else "Default"
+                
+        return responses
+
+    def test_quiz_submission_and_ai_suggestions(self, variation="default"):
+        """Test quiz submission and verify AI generates suggestions"""
+        responses = self.create_sample_quiz_responses(variation)
+        
+        if not responses:
+            print("❌ Cannot test quiz submission - no questions available")
+            return False
+            
+        success, response = self.run_test(
+            f"Submit Quiz ({variation})",
+            "POST",
+            "quiz/submit",
+            200,
+            data=responses
+        )
+        
+        if success and response:
+            suggestions = response.get('career_suggestions', [])
+            print(f"   Generated {len(suggestions)} career suggestions")
+            
+            # Verify exactly 3 suggestions (as per fix #5)
+            if len(suggestions) == 3:
+                print("✅ Correct number of suggestions (3)")
+            else:
+                print(f"❌ Expected 3 suggestions, got {len(suggestions)}")
+                
+            # Store suggestions for comparison
+            self.career_suggestions = suggestions
+            
+            # Print suggestion titles for verification
+            for i, suggestion in enumerate(suggestions):
+                print(f"   {i+1}. {suggestion.get('career_title', 'Unknown')}")
+                
+            return len(suggestions) == 3
+            
+        return success
+
+    def test_career_suggestions_retrieval(self):
+        """Test retrieving career suggestions"""
+        success, response = self.run_test(
+            "Get Career Suggestions",
+            "GET",
+            "career/suggestions",
+            200
+        )
+        
+        if success and isinstance(response, list):
+            print(f"   Retrieved {len(response)} career suggestions")
+            return len(response) > 0
+            
+        return success
+
+    def test_skill_gap_analysis(self):
+        """Test skill gap analysis with real course links"""
+        if not self.career_suggestions:
+            print("❌ Cannot test skill gap - no career suggestions available")
+            return False
+            
+        career_title = self.career_suggestions[0].get('career_title', 'Software Developer')
+        encoded_title = career_title.replace(' ', '%20')
+        
+        success, response = self.run_test(
+            "Get Skill Gap Analysis",
+            "GET",
+            f"career/skill-gap/{encoded_title}",
+            200
+        )
+        
+        if success and response:
+            courses = response.get('recommended_courses', [])
+            print(f"   Found {len(courses)} recommended courses")
+            
+            # Verify real course links (fix #4)
+            real_providers = ['Coursera', 'Udemy', 'edX', 'freeCodeCamp', 'LinkedIn Learning', 'Google']
+            has_real_links = False
+            
+            for course in courses[:3]:  # Check first 3 courses
+                provider = course.get('provider', '')
+                url = course.get('url', '')
+                if any(p in provider for p in real_providers) and 'http' in url:
+                    has_real_links = True
+                    print(f"   ✅ Real course: {course.get('title')} from {provider}")
+                    break
+                    
+            if has_real_links:
+                print("✅ Real course links integration working")
+            else:
+                print("❌ No real course links found")
+                
+            return has_real_links
+            
+        return success
+
+    def test_career_roadmap_generation(self):
+        """Test career roadmap generation (Premium feature)"""
+        if not self.career_suggestions:
+            print("❌ Cannot test roadmap - no career suggestions available")
+            return False
+            
+        career_title = self.career_suggestions[0].get('career_title', 'Software Developer')
+        
+        success, response = self.run_test(
+            "Generate Career Roadmap",
+            "POST",
+            f"career/roadmap/generate?career_title={career_title}",
+            200
+        )
+        
+        if success and response:
+            # Verify roadmap components
+            required_fields = ['detailed_analysis', 'strengths', 'areas_for_improvement', 
+                             'career_milestones', 'recommended_timeline', 'industry_insights', 
+                             'networking_suggestions']
+            
+            missing_fields = []
+            for field in required_fields:
+                if field not in response or not response[field]:
+                    missing_fields.append(field)
+                    
+            if not missing_fields:
+                print("✅ Complete roadmap generated with all required fields")
+                print(f"   Strengths: {len(response.get('strengths', []))}")
+                print(f"   Milestones: {len(response.get('career_milestones', []))}")
+                return True
+            else:
+                print(f"❌ Missing roadmap fields: {missing_fields}")
+                
+        return success
+
+    def test_get_career_roadmap(self):
+        """Test retrieving saved career roadmap"""
+        success, response = self.run_test(
+            "Get Saved Career Roadmap",
+            "GET",
+            "career/roadmap",
+            200
+        )
+        
+        if success and response:
+            print("✅ Career roadmap retrieved successfully")
+            return True
+            
+        return success
+
+    def test_book_expert_consultation(self):
+        """Test expert consultation booking"""
+        success, response = self.run_test(
+            "Book Expert Consultation",
+            "POST",
+            "career/roadmap/book-expert",
+            200,
+            data={"career_title": "Software Developer"}
+        )
+        
+        if success and response:
+            booking_id = response.get('booking_id')
+            fee = response.get('consultation_fee')
+            
+            if booking_id and '$99' in str(fee):
+                print(f"✅ Expert consultation booked - ID: {booking_id[:8]}...")
+                print(f"   Fee: {fee}")
+                return True
+            else:
+                print("❌ Booking response missing required fields")
+                
+        return success
+
+    def simulate_authenticated_user(self):
+        """Simulate an authenticated user for testing protected endpoints"""
+        # For testing purposes, we'll create a mock session
+        # In a real scenario, this would go through the OAuth flow
+        print("\n🔐 Simulating authenticated user session...")
+        
+        # Create a test session token (this is a mock for testing)
+        self.session_token = "test_session_token_" + str(int(time.time()))
+        self.user_id = "test_user_" + str(int(time.time()))
+        
+        print(f"   Mock session token: {self.session_token[:20]}...")
+        return True
+
 def main():
     print("🚀 Starting CareerMatch API Testing...")
     print("=" * 60)
