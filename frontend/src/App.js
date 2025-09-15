@@ -200,46 +200,70 @@ const LandingPage = () => {
   );
 };
 
-// Quiz Component
-const Quiz = ({ onComplete }) => {
-  const [questions, setQuestions] = useState([]);
-  const [currentQuestion, setCurrentQuestion] = useState(0);
-  const [responses, setResponses] = useState({});
+// Dynamic Quiz Component
+const DynamicQuiz = ({ onComplete }) => {
+  const [currentQuestion, setCurrentQuestion] = useState(null);
+  const [progress, setProgress] = useState(0);
+  const [hasMore, setHasMore] = useState(true);
   const [loading, setLoading] = useState(true);
+  const [answering, setAnswering] = useState(false);
 
   useEffect(() => {
-    fetchQuestions();
+    fetchNextQuestion();
   }, []);
 
-  const fetchQuestions = async () => {
+  const fetchNextQuestion = async () => {
     try {
-      const response = await axios.get(`${API}/quiz/questions`);
-      setQuestions(response.data);
+      setLoading(true);
+      const response = await axios.get(`${API}/quiz/next-question`, { withCredentials: true });
+      
+      if (response.data.has_more) {
+        setCurrentQuestion(response.data.question);
+        setProgress(response.data.progress);
+        setHasMore(true);
+      } else {
+        setHasMore(false);
+        // Quiz completed, generate career suggestions
+        await completeQuiz();
+      }
     } catch (error) {
-      console.error('Error fetching questions:', error);
+      console.error('Error fetching next question:', error);
     }
     setLoading(false);
   };
 
-  const handleAnswer = (answer) => {
-    setResponses({
-      ...responses,
-      [questions[currentQuestion].id]: answer
-    });
-
-    if (currentQuestion < questions.length - 1) {
-      setCurrentQuestion(currentQuestion + 1);
-    } else {
-      submitQuiz();
+  const handleAnswer = async (answer) => {
+    if (!currentQuestion || answering) return;
+    
+    setAnswering(true);
+    try {
+      const response = await axios.post(`${API}/quiz/answer`, {
+        question_id: currentQuestion.id,
+        answer: answer
+      }, { withCredentials: true });
+      
+      setProgress(response.data.progress);
+      
+      if (response.data.has_more) {
+        setCurrentQuestion(response.data.question);
+        setHasMore(true);
+      } else {
+        setHasMore(false);
+        // Quiz completed, generate career suggestions
+        await completeQuiz();
+      }
+    } catch (error) {
+      console.error('Error submitting answer:', error);
     }
+    setAnswering(false);
   };
 
-  const submitQuiz = async () => {
+  const completeQuiz = async () => {
     try {
-      const response = await axios.post(`${API}/quiz/submit`, responses, { withCredentials: true });
+      const response = await axios.post(`${API}/quiz/submit`, {}, { withCredentials: true });
       onComplete(response.data.career_suggestions);
     } catch (error) {
-      console.error('Error submitting quiz:', error);
+      console.error('Error completing quiz:', error);
     }
   };
 
