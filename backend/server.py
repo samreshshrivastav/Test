@@ -434,11 +434,12 @@ async def generate_career_suggestions(user_id: str, responses: Dict[str, str]) -
             if question:
                 response_summary += f"Q: {question['question']}\nA: {answer}\n\n"
         
-        # Create LLM chat instance
+        # Create LLM chat instance with unique session ID
+        unique_session_id = f"career_analysis_{user_id}_{int(time.time())}"
         chat = LlmChat(
             api_key=EMERGENT_LLM_KEY,
-            session_id=f"career_analysis_{user_id}",
-            system_message="You are a career counselor AI. Analyze quiz responses and suggest 3 personalized career options with match percentages, required skills, growth potential, and average salary ranges."
+            session_id=unique_session_id,
+            system_message="You are an expert career counselor AI. Provide unique, personalized career recommendations based on the specific quiz responses. Be creative and consider the nuances in the answers to suggest diverse career paths."
         ).with_model("openai", "gpt-4o")
         
         prompt = f"""Based on these quiz responses, please suggest exactly 3 career options that match this person's profile:
