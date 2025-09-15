@@ -761,7 +761,7 @@ const Dashboard = () => {
   };
 
   if (showQuiz) {
-    return <Quiz onComplete={handleQuizComplete} />;
+    return <DynamicQuiz onComplete={handleQuizComplete} />;
   }
 
   if (showRoadmap && roadmapData) {
