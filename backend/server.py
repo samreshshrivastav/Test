@@ -482,6 +482,50 @@ def create_dynamic_question_tree():
             "category": "interests",
             "industry_context": "people_focused",
             "importance_weight": 2.0
+        },
+        {
+            "id": "people_interaction_preference",
+            "question": "What type of people interaction energizes you most?",
+            "options": [
+                "👨‍👩‍👧‍👦 Working with families and children",
+                "🧓 Supporting elderly and senior communities",
+                "💼 Helping professionals develop their careers",
+                "🎓 Mentoring students and young adults",
+                "🏥 Assisting people through health challenges",
+                "🌍 Serving diverse and multicultural communities"
+            ],
+            "category": "target_population",
+            "industry_context": "people_focused",
+            "importance_weight": 1.5
+        },
+        {
+            "id": "people_problem_approach",
+            "question": "When helping others solve problems, you prefer to:",
+            "options": [
+                "🎯 Provide direct solutions and actionable advice",
+                "🗣️ Listen deeply and help them find their own answers",
+                "📚 Educate and teach skills for long-term success",
+                "🤝 Connect people with resources and support networks",
+                "💪 Advocate and fight for systemic changes",
+                "🌱 Focus on prevention and early intervention"
+            ],
+            "category": "helping_approach",
+            "industry_context": "people_focused"
+        },
+        {
+            "id": "people_impact_measurement",
+            "question": "How do you prefer to measure your impact on others?",
+            "options": [
+                "📊 Quantifiable outcomes and measurable improvements",
+                "😊 Personal stories and emotional transformations",
+                "🎯 Achievement of specific goals and milestones",
+                "🌟 Long-term life changes and sustained growth",
+                "👥 Community-wide improvements and social change",
+                "🔄 Continuous feedback and relationship building"
+            ],
+            "category": "impact_measurement",
+            "industry_context": "people_focused",
+            "importance_weight": 1.8
         }
     ]
     
