@@ -481,6 +481,123 @@ class DynamicQuizAPITester:
         print(f"   Mock session token: {self.session_token[:20]}...")
         return True
 
+    def test_dynamic_quiz_flow_simulation(self):
+        """Simulate the complete dynamic quiz flow to test branching logic"""
+        print("\n🧠 Testing Dynamic Quiz Flow Simulation...")
+        
+        if not self.quiz_questions:
+            print("❌ Cannot test dynamic flow - no questions available")
+            return False
+            
+        # Find starter question
+        starter_questions = [q for q in self.quiz_questions if q.get('tree_category') == 'starter']
+        if not starter_questions:
+            print("❌ No starter questions found")
+            return False
+            
+        starter_q = starter_questions[0]
+        print(f"   Starter question: {starter_q['question'][:60]}...")
+        
+        # Test different branching paths
+        test_paths = [
+            ("🖥️ Tech-focused with computers and digital tools", "technology_deep_dive"),
+            ("🏢 Business-oriented with meetings and strategy", "business_deep_dive"),
+            ("🎨 Creative space with design and innovation", "creative_deep_dive"),
+            ("👥 People-centered helping others", "people_deep_dive")
+        ]
+        
+        for answer, expected_category in test_paths:
+            if answer in starter_q.get('follow_up_mapping', {}):
+                mapped_category = starter_q['follow_up_mapping'][answer]
+                if mapped_category == expected_category:
+                    print(f"   ✅ Branching logic correct: '{answer[:20]}...' → {expected_category}")
+                else:
+                    print(f"   ❌ Branching logic incorrect: expected {expected_category}, got {mapped_category}")
+                    
+        # Check if we have questions for each category
+        categories_with_questions = set(q.get('tree_category') for q in self.quiz_questions)
+        expected_categories = {'starter', 'technology_deep_dive', 'business_deep_dive', 'creative_deep_dive', 'people_deep_dive', 'universal'}
+        
+        missing_categories = expected_categories - categories_with_questions
+        if not missing_categories:
+            print("   ✅ All expected question categories present")
+            return True
+        else:
+            print(f"   ❌ Missing question categories: {missing_categories}")
+            return False
+
+    def test_ai_integration(self):
+        """Test AI integration endpoint"""
+        success, response = self.run_test(
+            "Test AI Connection",
+            "GET",
+            "test/ai",
+            200
+        )
+        
+        if success and response:
+            status = response.get('status')
+            ai_response = response.get('ai_response', '')
+            key_available = response.get('key_available', False)
+            
+            print(f"   AI Status: {status}")
+            print(f"   Key Available: {key_available}")
+            
+            if status == 'success' and 'AI is working correctly' in ai_response:
+                print("   ✅ AI integration working correctly")
+                return True
+            elif status == 'error':
+                print(f"   ❌ AI integration error: {response.get('error', 'Unknown error')}")
+                return False
+            else:
+                print("   ⚠️ AI integration status unclear")
+                return False
+                
+        return success
+
+    def test_enhanced_question_features(self):
+        """Test enhanced question features like emojis, weights, and industry context"""
+        print("\n✨ Testing Enhanced Question Features...")
+        
+        if not self.quiz_questions:
+            print("❌ Cannot test enhanced features - no questions available")
+            return False
+            
+        features_found = {
+            'emojis': False,
+            'weighted_questions': False,
+            'industry_context': False,
+            'branching_questions': False
+        }
+        
+        for question in self.quiz_questions:
+            # Check for emojis in questions and options
+            question_text = question.get('question', '')
+            options = question.get('options', [])
+            
+            if any('🎯' in text or '🖥️' in text or '🏢' in text or '🎨' in text or '👥' in text or '🔬' in text or '🏗️' in text 
+                   for text in [question_text] + options):
+                features_found['emojis'] = True
+                
+            # Check for weighted questions
+            if question.get('importance_weight', 1.0) > 1.0:
+                features_found['weighted_questions'] = True
+                
+            # Check for industry context
+            if question.get('industry_context'):
+                features_found['industry_context'] = True
+                
+            # Check for branching questions
+            if question.get('question_type') == 'branching' and question.get('follow_up_mapping'):
+                features_found['branching_questions'] = True
+                
+        # Report findings
+        for feature, found in features_found.items():
+            status = "✅" if found else "❌"
+            print(f"   {status} {feature.replace('_', ' ').title()}: {'Found' if found else 'Not found'}")
+            
+        return all(features_found.values())
+
 def main():
     print("🚀 Starting CareerMatch API Testing...")
     print("Testing the updated CareerMatch application with recent fixes")
