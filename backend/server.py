@@ -298,8 +298,330 @@ async def get_candidates(request: Request, skill: Optional[str] = None):
     return candidates
 
 # Helper functions
+def create_dynamic_question_tree():
+    """Create a dynamic question tree that branches based on user responses"""
+    
+    # Starter questions to identify broad interests
+    starter_questions = [
+        {
+            "id": "starter_work_environment",
+            "question": "What type of work environment energizes you the most?",
+            "options": [
+                "🖥️ Tech-focused with computers and digital tools",
+                "🏢 Business-oriented with meetings and strategy",
+                "🎨 Creative space with design and innovation",
+                "👥 People-centered helping others",
+                "🔬 Research and analysis focused",
+                "🏗️ Hands-on building and creating"
+            ],
+            "category": "interests",
+            "question_type": "branching",
+            "follow_up_mapping": {
+                "🖥️ Tech-focused with computers and digital tools": "technology_deep_dive",
+                "🏢 Business-oriented with meetings and strategy": "business_deep_dive",
+                "🎨 Creative space with design and innovation": "creative_deep_dive",
+                "👥 People-centered helping others": "people_deep_dive",
+                "🔬 Research and analysis focused": "research_deep_dive",
+                "🏗️ Hands-on building and creating": "hands_on_deep_dive"
+            }
+        }
+    ]
+    
+    # Technology deep dive questions
+    tech_questions = [
+        {
+            "id": "tech_software_area",
+            "question": "In software development, which area excites you most?",
+            "options": [
+                "🎨 UI/UX Design - Creating beautiful user interfaces",
+                "📋 Business Analysis - Understanding requirements and workflows", 
+                "💻 Coding & Development - Writing algorithms and applications",
+                "🧪 Testing & Quality Assurance - Ensuring software works perfectly",
+                "📊 Data Analysis - Finding insights from data",
+                "⚙️ DevOps & Infrastructure - Managing servers and deployments",
+                "🔒 Cybersecurity - Protecting systems and data"
+            ],
+            "category": "interests",
+            "industry_context": "technology",
+            "importance_weight": 2.0
+        },
+        {
+            "id": "tech_work_style",
+            "question": "What's your preferred way to work on tech projects?",
+            "options": [
+                "🎯 Solo deep work - Focus on complex problems alone",
+                "👥 Collaborative team - Brainstorm and build together",
+                "🚀 Fast prototyping - Quickly test ideas and iterate",
+                "📚 Research-first - Thoroughly plan before building",
+                "🔄 Agile sprints - Short bursts with regular feedback"
+            ],
+            "category": "work_style",
+            "industry_context": "technology"
+        },
+        {
+            "id": "tech_problem_type",
+            "question": "What type of tech problems get you excited?",
+            "options": [
+                "🧩 Complex algorithms and optimization",
+                "🎮 Interactive user experiences",
+                "🏗️ Large-scale system architecture", 
+                "🔍 Data patterns and machine learning",
+                "🛡️ Security vulnerabilities and solutions",
+                "📱 Mobile and cross-platform development"
+            ],
+            "category": "problem_solving",
+            "industry_context": "technology"
+        }
+    ]
+    
+    # Business deep dive questions
+    business_questions = [
+        {
+            "id": "business_function_area",
+            "question": "Which business function resonates with you most?",
+            "options": [
+                "📈 Strategy & Growth - Planning company direction",
+                "💰 Finance & Investment - Managing money and resources",
+                "📢 Marketing & Brand - Connecting with customers",
+                "👥 People & Culture - Building great teams",
+                "⚙️ Operations & Process - Making things run smoothly",
+                "🤝 Sales & Relationships - Building client connections",
+                "📊 Analytics & Insights - Data-driven decision making"
+            ],
+            "category": "interests",
+            "industry_context": "business",
+            "importance_weight": 2.0
+        },
+        {
+            "id": "business_scale_preference",
+            "question": "What business environment appeals to you?",
+            "options": [
+                "🚀 Startup - Fast-paced, wear many hats",
+                "🏢 Corporate - Structured, specialized roles",
+                "🏛️ Non-profit - Mission-driven, social impact",
+                "🏪 Small business - Close-knit, direct impact",
+                "🌐 Consulting - Variety of clients and challenges"
+            ],
+            "category": "work_environment",
+            "industry_context": "business"
+        }
+    ]
+    
+    # Creative deep dive questions
+    creative_questions = [
+        {
+            "id": "creative_medium_preference",
+            "question": "Which creative medium speaks to you most?",
+            "options": [
+                "🎨 Visual Design - Graphics, illustrations, layouts",
+                "✍️ Written Content - Stories, articles, copy",
+                "🎥 Video & Motion - Films, animations, editing",
+                "🎵 Audio & Music - Podcasts, music, sound design",
+                "🏗️ 3D & Spatial - Architecture, product design",
+                "🎭 Performance & Experience - Events, theater, interactive"
+            ],
+            "category": "interests",
+            "industry_context": "creative",
+            "importance_weight": 2.0
+        },
+        {
+            "id": "creative_purpose",
+            "question": "What drives your creative work?",
+            "options": [
+                "💡 Innovation - Creating something completely new",
+                "❤️ Emotional impact - Moving and inspiring people",
+                "📚 Storytelling - Sharing narratives and experiences",
+                "🎯 Problem solving - Creative solutions to challenges",
+                "🌍 Social change - Art that makes a difference"
+            ],
+            "category": "motivation",
+            "industry_context": "creative"
+        }
+    ]
+    
+    # People-focused deep dive questions
+    people_questions = [
+        {
+            "id": "people_helping_style",
+            "question": "How do you prefer to help people?",
+            "options": [
+                "🩺 Healthcare - Direct medical/wellness support",
+                "📚 Education - Teaching and developing minds",
+                "⚖️ Advocacy - Fighting for rights and justice",
+                "💭 Counseling - Mental health and guidance",
+                "🏘️ Community - Building stronger neighborhoods",
+                "🤝 Coaching - Helping others reach their potential"
+            ],
+            "category": "interests",
+            "industry_context": "people_focused",
+            "importance_weight": 2.0
+        }
+    ]
+    
+    # Universal personality and skills questions
+    universal_questions = [
+        {
+            "id": "leadership_style",
+            "question": "What's your natural leadership approach?",
+            "options": [
+                "🎯 Visionary - Paint the big picture and inspire",
+                "🤝 Collaborative - Build consensus and teamwork",
+                "📊 Analytical - Lead with data and logic",
+                "⚡ Decisive - Make quick decisions and take action",
+                "🌱 Mentoring - Develop others and support growth",
+                "🔄 Adaptive - Flexible based on situation"
+            ],
+            "category": "leadership",
+            "importance_weight": 1.5
+        },
+        {
+            "id": "communication_preference",
+            "question": "How do you communicate best?",
+            "options": [
+                "🗣️ Verbal presentations - Speaking to groups",
+                "✍️ Written communication - Detailed documents",
+                "🎨 Visual storytelling - Charts, diagrams, design",
+                "👥 One-on-one conversations - Personal connections",
+                "💬 Digital collaboration - Slack, video calls",
+                "🎭 Creative expression - Through art or performance"
+            ],
+            "category": "communication"
+        },
+        {
+            "id": "work_energy_pattern",
+            "question": "When do you do your best work?",
+            "options": [
+                "🌅 Early morning - Fresh start to the day",
+                "☀️ Mid-day - Peak energy hours",
+                "🌙 Evening/night - Quiet focus time",
+                "⚡ Deadline pressure - Thrive under urgency",
+                "🔄 Flexible rhythm - Varies by project",
+                "🌊 Natural flow - When inspiration strikes"
+            ],
+            "category": "work_patterns"
+        },
+        {
+            "id": "learning_style",
+            "question": "How do you learn new skills best?",
+            "options": [
+                "🛠️ Hands-on practice - Learning by doing",
+                "📚 Structured courses - Step-by-step curriculum",
+                "👥 Peer learning - Collaborating with others",
+                "🎥 Visual tutorials - Videos and demonstrations",
+                "🧪 Experimentation - Trial and error approach",
+                "📖 Reading & research - Deep study and analysis"
+            ],
+            "category": "learning_style"
+        }
+    ]
+    
+    return {
+        "starter": starter_questions,
+        "technology_deep_dive": tech_questions,
+        "business_deep_dive": business_questions,
+        "creative_deep_dive": creative_questions,
+        "people_deep_dive": people_questions,
+        "universal": universal_questions
+    }
+
 async def seed_quiz_questions():
-    questions = [
+    # Clear existing questions
+    await db.quiz_questions.delete_many({})
+    
+    # Create dynamic question tree
+    question_tree = create_dynamic_question_tree()
+    
+    # Flatten all questions for storage
+    all_questions = []
+    for category, questions in question_tree.items():
+        for q in questions:
+            q["tree_category"] = category
+            all_questions.append(QuizQuestion(**q))
+    
+    # Insert into database
+    await db.quiz_questions.insert_many([q.dict() for q in all_questions])
+    print(f"✅ Seeded {len(all_questions)} dynamic questions")
+
+async def get_next_question_for_user(user_id: str, responses: Dict[str, str]) -> Optional[QuizQuestion]:
+    """Get the next question based on user's previous responses"""
+    
+    # Get or create quiz session
+    session = await db.dynamic_quiz_sessions.find_one({"user_id": user_id})
+    if not session:
+        session = DynamicQuizSession(user_id=user_id)
+        await db.dynamic_quiz_sessions.insert_one(session.dict())
+    else:
+        session = DynamicQuizSession(**session)
+    
+    # Update session with new responses
+    session.responses.update(responses)
+    
+    # Get all questions
+    all_questions = await db.quiz_questions.find().to_list(length=None)
+    
+    # If no responses yet, start with starter questions
+    if not session.responses:
+        starter_questions = [q for q in all_questions if q.get("tree_category") == "starter"]
+        if starter_questions:
+            return QuizQuestion(**starter_questions[0])
+    
+    # Find what questions user has already answered
+    answered_question_ids = set(session.responses.keys())
+    
+    # Determine next question category based on responses
+    next_category = determine_next_category(session.responses, all_questions)
+    
+    # Get questions from the determined category that haven't been answered
+    category_questions = [
+        q for q in all_questions 
+        if q.get("tree_category") == next_category and q["id"] not in answered_question_ids
+    ]
+    
+    if category_questions:
+        # Update session
+        session.current_question_index += 1
+        await db.dynamic_quiz_sessions.update_one(
+            {"user_id": user_id},
+            {"$set": session.dict()}
+        )
+        return QuizQuestion(**category_questions[0])
+    
+    # If no more questions in current category, try universal questions
+    universal_questions = [
+        q for q in all_questions 
+        if q.get("tree_category") == "universal" and q["id"] not in answered_question_ids
+    ]
+    
+    if universal_questions and len(session.responses) < 15:  # Limit total questions
+        return QuizQuestion(**universal_questions[0])
+    
+    # Mark session as complete
+    session.session_complete = True
+    await db.dynamic_quiz_sessions.update_one(
+        {"user_id": user_id},
+        {"$set": {"session_complete": True}}
+    )
+    
+    return None
+
+def determine_next_category(responses: Dict[str, str], all_questions: List[Dict]) -> str:
+    """Determine the next question category based on user responses"""
+    
+    # Find the starter question and its follow-up mapping
+    for question in all_questions:
+        if question.get("id") == "starter_work_environment":
+            follow_up_mapping = question.get("follow_up_mapping", {})
+            
+            # Find user's response to starter question
+            user_response = responses.get("starter_work_environment")
+            if user_response and user_response in follow_up_mapping:
+                return follow_up_mapping[user_response]
+    
+    # Default to universal questions if no specific path found
+    return "universal"
+
+# Original static questions as fallback
+static_questions = [
         # Interests (5 questions)
         {
             "question": "Which type of work environment appeals to you most?",
