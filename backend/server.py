@@ -863,9 +863,6 @@ static_questions = [
             "category": "dislikes"
         }
     ]
-    
-    quiz_questions = [QuizQuestion(**q) for q in questions]
-    await db.quiz_questions.insert_many([q.dict() for q in quiz_questions])
 
 async def generate_career_suggestions(user_id: str, responses: Dict[str, str]) -> List[CareerSuggestion]:
     try:
