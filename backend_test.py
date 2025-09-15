@@ -68,7 +68,7 @@ class DynamicQuizAPITester:
             return False, {}
 
     def test_quiz_questions(self):
-        """Test quiz questions endpoint"""
+        """Test quiz questions endpoint and verify dynamic question tree structure"""
         success, response = self.run_test(
             "Get Quiz Questions",
             "GET",
@@ -78,11 +78,33 @@ class DynamicQuizAPITester:
         if success and isinstance(response, list):
             self.quiz_questions = response
             print(f"   Found {len(response)} quiz questions")
+            
+            # Verify dynamic question tree structure
+            tree_categories = set(q.get('tree_category') for q in response)
+            print(f"   Tree categories found: {tree_categories}")
+            
+            # Check for starter questions
+            starter_questions = [q for q in response if q.get('tree_category') == 'starter']
+            print(f"   Starter questions: {len(starter_questions)}")
+            
+            # Check for branching questions
+            branching_questions = [q for q in response if q.get('question_type') == 'branching']
+            print(f"   Branching questions: {len(branching_questions)}")
+            
+            # Check for industry-specific questions
+            industry_questions = [q for q in response if q.get('industry_context')]
+            print(f"   Industry-specific questions: {len(industry_questions)}")
+            
+            # Check for weighted questions
+            weighted_questions = [q for q in response if q.get('importance_weight', 1.0) > 1.0]
+            print(f"   Weighted questions: {len(weighted_questions)}")
+            
             if len(response) > 0:
-                print(f"   Sample question: {response[0].get('question', 'N/A')}")
-                # Verify we have questions from all categories
-                categories = set(q.get('category') for q in response)
-                print(f"   Categories found: {categories}")
+                sample_q = response[0]
+                print(f"   Sample question: {sample_q.get('question', 'N/A')[:60]}...")
+                if sample_q.get('follow_up_mapping'):
+                    print(f"   Has follow-up mapping: {len(sample_q['follow_up_mapping'])} options")
+                    
         return success
 
     def test_auth_me_without_token(self):
