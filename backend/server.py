@@ -263,6 +263,51 @@ def create_dynamic_question_tree():
             ],
             "category": "work_style",
             "industry_context": "technology"
+        },
+        {
+            "id": "tech_problem_solving",
+            "question": "What type of technical challenges energize you most?",
+            "options": [
+                "🧩 Complex algorithms and mathematical problems",
+                "🎮 Interactive user experiences and animations",
+                "🏗️ Large-scale system architecture and scalability", 
+                "🔍 Data patterns and machine learning models",
+                "🛡️ Security vulnerabilities and threat prevention",
+                "📱 Cross-platform compatibility and performance",
+                "🤖 Automation and workflow optimization"
+            ],
+            "category": "problem_solving",
+            "industry_context": "technology",
+            "importance_weight": 1.5
+        },
+        {
+            "id": "tech_learning_preference",
+            "question": "How do you prefer to learn new technologies?",
+            "options": [
+                "📖 Documentation and technical guides",
+                "🎥 Video tutorials and online courses",
+                "🛠️ Hands-on experimentation and building projects",
+                "👥 Mentorship and pair programming",
+                "🎯 Structured bootcamps and certifications",
+                "🌐 Open source contributions and community involvement"
+            ],
+            "category": "learning_style",
+            "industry_context": "technology"
+        },
+        {
+            "id": "tech_career_focus",
+            "question": "In your tech career, what motivates you most?",
+            "options": [
+                "💡 Creating innovative solutions to real problems",
+                "📈 Building scalable systems used by millions",
+                "🎨 Crafting elegant and intuitive user experiences",
+                "🔬 Pushing the boundaries of what's technically possible",
+                "👥 Leading and mentoring technical teams",
+                "🌍 Using technology to make a positive social impact"
+            ],
+            "category": "motivation",
+            "industry_context": "technology",
+            "importance_weight": 1.8
         }
     ]
     
