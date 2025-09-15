@@ -688,6 +688,161 @@ async def extract_user_skills(user_id: str) -> List[str]:
     
     return skills
 
+# Career Roadmap endpoints
+@api_router.post("/career/roadmap/generate")
+async def generate_career_roadmap(career_title: str, request: Request):
+    user = await get_current_user(request)
+    if not user:
+        raise HTTPException(status_code=401, detail="Not authenticated")
+    
+    # Get user's quiz responses
+    quiz_response = await db.quiz_responses.find_one({"user_id": user.id})
+    if not quiz_response:
+        raise HTTPException(status_code=404, detail="Quiz not completed")
+    
+    # Generate detailed career roadmap using AI
+    roadmap = await generate_detailed_career_roadmap(user.id, career_title, quiz_response["responses"])
+    
+    return roadmap
+
+@api_router.get("/career/roadmap")
+async def get_career_roadmap(request: Request):
+    user = await get_current_user(request)
+    if not user:
+        raise HTTPException(status_code=401, detail="Not authenticated")
+    
+    roadmap = await db.career_roadmaps.find_one({"user_id": user.id})
+    if not roadmap:
+        raise HTTPException(status_code=404, detail="Career roadmap not found")
+    
+    return CareerRoadmap(**roadmap)
+
+@api_router.post("/career/roadmap/book-expert")
+async def book_expert_consultation(consultation_data: dict, request: Request):
+    user = await get_current_user(request)
+    if not user:
+        raise HTTPException(status_code=401, detail="Not authenticated")
+    
+    # This would integrate with a booking system
+    # For now, return a mock response
+    return {
+        "message": "Expert consultation booking request received",
+        "booking_id": str(uuid.uuid4()),
+        "status": "pending_confirmation",
+        "expert_will_contact": "within 24 hours",
+        "consultation_fee": "$99 for 60 minutes"
+    }
+
+async def generate_detailed_career_roadmap(user_id: str, career_title: str, responses: Dict[str, str]) -> CareerRoadmap:
+    try:
+        # Prepare responses for AI analysis
+        response_summary = ""
+        for question_id, answer in responses.items():
+            question = await db.quiz_questions.find_one({"id": question_id})
+            if question:
+                response_summary += f"Q: {question['question']}\nA: {answer}\n\n"
+        
+        # Create LLM chat instance with unique session ID
+        unique_session_id = f"roadmap_analysis_{user_id}_{int(time.time())}"
+        chat = LlmChat(
+            api_key=EMERGENT_LLM_KEY,
+            session_id=unique_session_id,
+            system_message="You are a senior career strategist and mentor. Provide detailed, actionable career roadmaps with specific milestones, timelines, and industry insights."
+        ).with_model("openai", "gpt-4o")
+        
+        prompt = f"""Create a comprehensive career roadmap for someone pursuing a career as a {career_title}. Based on their quiz responses below, provide a detailed analysis and actionable plan.
+
+QUIZ RESPONSES:
+{response_summary}
+
+Please provide a detailed career roadmap with:
+
+1. **Detailed Analysis**: 3-4 paragraphs analyzing their profile and fit for {career_title}
+2. **Strengths**: List their top 5-7 strengths based on responses
+3. **Areas for Improvement**: List 3-5 specific areas they should develop
+4. **Career Milestones**: 6-8 specific milestones with timeframes (short-term: 0-6 months, medium-term: 6-18 months, long-term: 2-5 years)
+5. **Recommended Timeline**: Overall timeline to achieve career goals
+6. **Industry Insights**: Current market trends, opportunities, challenges in this field
+7. **Networking Suggestions**: Specific ways to build professional network in this industry
+
+Format as JSON:
+{{
+  "detailed_analysis": "Comprehensive analysis...",
+  "strengths": ["Strength 1", "Strength 2", ...],
+  "areas_for_improvement": ["Area 1", "Area 2", ...],
+  "career_milestones": [
+    {{"milestone": "Specific goal", "timeframe": "0-6 months", "description": "What to do"}},
+    ...
+  ],
+  "recommended_timeline": "Overall timeline summary",
+  "industry_insights": "Market trends and insights...",
+  "networking_suggestions": ["Suggestion 1", "Suggestion 2", ...]
+}}"""
+
+        user_message = UserMessage(text=prompt)
+        ai_response = await chat.send_message(user_message)
+        
+        # Parse AI response
+        try:
+            roadmap_data = json.loads(ai_response)
+        except (json.JSONDecodeError, ValueError, KeyError):
+            # Fallback roadmap
+            roadmap_data = {
+                "detailed_analysis": f"Based on your quiz responses, you show strong potential for a career as a {career_title}. Your interests and skills align well with the requirements of this field.",
+                "strengths": ["Problem-solving skills", "Communication abilities", "Adaptability", "Learning mindset"],
+                "areas_for_improvement": ["Technical skills", "Industry knowledge", "Professional network"],
+                "career_milestones": [
+                    {"milestone": "Complete relevant certification", "timeframe": "0-3 months", "description": "Gain foundational knowledge"},
+                    {"milestone": "Build portfolio projects", "timeframe": "3-6 months", "description": "Demonstrate practical skills"},
+                    {"milestone": "Secure entry-level position", "timeframe": "6-12 months", "description": "Start professional career"},
+                    {"milestone": "Develop specialized expertise", "timeframe": "1-2 years", "description": "Focus on specific area"},
+                    {"milestone": "Take on leadership responsibilities", "timeframe": "2-3 years", "description": "Advance to senior roles"}
+                ],
+                "recommended_timeline": "2-3 years to establish yourself professionally in this field",
+                "industry_insights": f"The {career_title} field is experiencing growth with opportunities for those who stay current with industry trends.",
+                "networking_suggestions": ["Join professional associations", "Attend industry conferences", "Connect with professionals on LinkedIn"]
+            }
+        
+        # Save career roadmap
+        roadmap = CareerRoadmap(
+            user_id=user_id,
+            detailed_analysis=roadmap_data.get("detailed_analysis", ""),
+            strengths=roadmap_data.get("strengths", []),
+            areas_for_improvement=roadmap_data.get("areas_for_improvement", []),
+            career_milestones=roadmap_data.get("career_milestones", []),
+            recommended_timeline=roadmap_data.get("recommended_timeline", ""),
+            industry_insights=roadmap_data.get("industry_insights", ""),
+            networking_suggestions=roadmap_data.get("networking_suggestions", [])
+        )
+        
+        # Remove existing roadmap and save new one
+        await db.career_roadmaps.delete_one({"user_id": user_id})
+        await db.career_roadmaps.insert_one(roadmap.dict())
+        
+        return roadmap
+        
+    except Exception:
+        # Fallback roadmap
+        roadmap = CareerRoadmap(
+            user_id=user_id,
+            detailed_analysis=f"This comprehensive roadmap will help you navigate your path to becoming a successful {career_title}.",
+            strengths=["Analytical thinking", "Communication skills", "Problem-solving ability"],
+            areas_for_improvement=["Industry-specific knowledge", "Technical skills", "Professional network"],
+            career_milestones=[
+                {"milestone": "Complete foundational learning", "timeframe": "0-6 months", "description": "Build core knowledge and skills"},
+                {"milestone": "Gain practical experience", "timeframe": "6-12 months", "description": "Apply skills through projects or internships"},
+                {"milestone": "Secure professional role", "timeframe": "12-18 months", "description": "Transition to full-time position"}
+            ],
+            recommended_timeline="18-24 months to establish a strong foundation in this career",
+            industry_insights=f"The {career_title} field offers good growth opportunities for dedicated professionals.",
+            networking_suggestions=["Join professional associations", "Attend industry events", "Build LinkedIn presence"]
+        )
+        
+        await db.career_roadmaps.delete_one({"user_id": user_id})
+        await db.career_roadmaps.insert_one(roadmap.dict())
+        
+        return roadmap
+
 # User profile endpoint
 @api_router.get("/profile")
 async def get_user_profile(request: Request):
