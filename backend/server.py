@@ -764,7 +764,7 @@ async def get_next_question_for_user(user_id: str, responses: Dict[str, str]) ->
         if q.get("tree_category") == "universal" and q["id"] not in answered_question_ids
     ]
     
-    if universal_questions and len(session.responses) < 15:  # Limit total questions
+    if universal_questions and len(session.responses) < 18:  # Increased limit for better insights
         return QuizQuestion(**universal_questions[0])
     
     # Mark session as complete
