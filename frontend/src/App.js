@@ -307,8 +307,165 @@ const Quiz = ({ onComplete }) => {
   );
 };
 
+// Career Roadmap Component
+const CareerRoadmap = ({ roadmap, careerTitle, onBack, onBookExpert }) => {
+  return (
+    <div className="min-h-screen bg-gradient-to-br from-indigo-50 to-cyan-50 p-6">
+      <div className="max-w-4xl mx-auto">
+        <div className="mb-8">
+          <Button onClick={onBack} variant="outline" className="mb-4">
+            ← Back to Career Suggestions
+          </Button>
+          <h1 className="text-4xl font-bold text-gray-900 mb-4">
+            Career Roadmap: {careerTitle}
+          </h1>
+          <p className="text-xl text-gray-600">Your personalized path to success</p>
+        </div>
+
+        <div className="space-y-6">
+          {/* Detailed Analysis */}
+          <Card className="shadow-xl border-0">
+            <CardHeader>
+              <CardTitle className="text-2xl text-indigo-700">Detailed Analysis</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <p className="text-gray-700 leading-relaxed">{roadmap.detailed_analysis}</p>
+            </CardContent>
+          </Card>
+
+          <div className="grid md:grid-cols-2 gap-6">
+            {/* Strengths */}
+            <Card className="shadow-xl border-0">
+              <CardHeader>
+                <CardTitle className="text-xl text-green-700 flex items-center">
+                  <Award className="w-5 h-5 mr-2" />
+                  Your Strengths
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="space-y-2">
+                  {roadmap.strengths.map((strength, index) => (
+                    <Badge key={index} className="bg-green-100 text-green-700 mr-2 mb-2">
+                      {strength}
+                    </Badge>
+                  ))}
+                </div>
+              </CardContent>
+            </Card>
+
+            {/* Areas for Improvement */}
+            <Card className="shadow-xl border-0">
+              <CardHeader>
+                <CardTitle className="text-xl text-orange-700 flex items-center">
+                  <TrendingUp className="w-5 h-5 mr-2" />
+                  Areas for Growth
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="space-y-2">
+                  {roadmap.areas_for_improvement.map((area, index) => (
+                    <Badge key={index} variant="outline" className="border-orange-200 text-orange-700 mr-2 mb-2">
+                      {area}
+                    </Badge>
+                  ))}
+                </div>
+              </CardContent>
+            </Card>
+          </div>
+
+          {/* Career Milestones */}
+          <Card className="shadow-xl border-0">
+            <CardHeader>
+              <CardTitle className="text-2xl text-blue-700 flex items-center">
+                <TrendingUp className="w-6 h-6 mr-2" />
+                Career Milestones
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="space-y-4">
+                {roadmap.career_milestones.map((milestone, index) => (
+                  <div key={index} className="border-l-4 border-blue-500 pl-4 py-2">
+                    <h4 className="font-semibold text-gray-900">{milestone.milestone}</h4>
+                    <p className="text-sm text-blue-600 font-medium">{milestone.timeframe}</p>
+                    <p className="text-gray-600 text-sm">{milestone.description}</p>
+                  </div>
+                ))}
+              </div>
+            </CardContent>
+          </Card>
+
+          <div className="grid md:grid-cols-2 gap-6">
+            {/* Industry Insights */}
+            <Card className="shadow-xl border-0">
+              <CardHeader>
+                <CardTitle className="text-xl text-purple-700">Industry Insights</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <p className="text-gray-700">{roadmap.industry_insights}</p>
+              </CardContent>
+            </Card>
+
+            {/* Networking Suggestions */}
+            <Card className="shadow-xl border-0">
+              <CardHeader>
+                <CardTitle className="text-xl text-cyan-700 flex items-center">
+                  <Users className="w-5 h-5 mr-2" />
+                  Networking Strategy
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                <ul className="space-y-2">
+                  {roadmap.networking_suggestions.map((suggestion, index) => (
+                    <li key={index} className="flex items-start">
+                      <span className="w-2 h-2 bg-cyan-500 rounded-full mt-2 mr-3 flex-shrink-0"></span>
+                      <span className="text-gray-700">{suggestion}</span>
+                    </li>
+                  ))}
+                </ul>
+              </CardContent>
+            </Card>
+          </div>
+
+          {/* Expert Consultation */}
+          <Card className="shadow-xl border-0 bg-gradient-to-r from-indigo-50 to-purple-50">
+            <CardHeader>
+              <CardTitle className="text-2xl text-indigo-700">🎯 Expert Consultation Available</CardTitle>
+              <CardDescription>Get personalized guidance from industry experts</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <div className="flex flex-col md:flex-row items-center justify-between">
+                <div className="mb-4 md:mb-0">
+                  <h4 className="font-semibold text-gray-900">One-on-One Career Consultation</h4>
+                  <p className="text-gray-600">60-minute session with a {careerTitle} expert</p>
+                  <p className="text-lg font-bold text-green-600 mt-2">$99 per session</p>
+                </div>
+                <Button 
+                  onClick={onBookExpert}
+                  className="bg-indigo-600 hover:bg-indigo-700 text-white px-8 py-3"
+                >
+                  Book Expert Session
+                </Button>
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* Timeline Summary */}
+          <Card className="shadow-xl border-0">
+            <CardHeader>
+              <CardTitle className="text-xl text-gray-700">Recommended Timeline</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <p className="text-gray-700 text-lg">{roadmap.recommended_timeline}</p>
+            </CardContent>
+          </Card>
+        </div>
+      </div>
+    </div>
+  );
+};
+
 // Career Suggestions Component
-const CareerSuggestions = ({ suggestions }) => {
+const CareerSuggestions = ({ suggestions, onGenerateRoadmap }) => {
   const [selectedCareer, setSelectedCareer] = useState(null);
   const [skillGap, setSkillGap] = useState(null);
   const [loadingSkillGap, setLoadingSkillGap] = useState(false);
