@@ -1,15 +1,16 @@
-from fastapi import FastAPI, APIRouter
+from fastapi import FastAPI, APIRouter, HTTPException, Header, Response, Request
 from dotenv import load_dotenv
 from starlette.middleware.cors import CORSMiddleware
 from motor.motor_asyncio import AsyncIOMotorClient
 import os
 import logging
 from pathlib import Path
-from pydantic import BaseModel, Field
-from typing import List
+from pydantic import BaseModel, Field, EmailStr
+from typing import List, Optional, Dict, Any
 import uuid
-from datetime import datetime
-
+from datetime import datetime, timezone, timedelta
+from emergentintegrations.llm.chat import LlmChat, UserMessage
+import json
 
 ROOT_DIR = Path(__file__).parent
 load_dotenv(ROOT_DIR / '.env')
@@ -19,38 +20,649 @@ mongo_url = os.environ['MONGO_URL']
 client = AsyncIOMotorClient(mongo_url)
 db = client[os.environ['DB_NAME']]
 
+# LLM setup
+EMERGENT_LLM_KEY = os.environ.get('EMERGENT_LLM_KEY')
+
 # Create the main app without a prefix
 app = FastAPI()
 
 # Create a router with the /api prefix
 api_router = APIRouter(prefix="/api")
 
-
-# Define Models
-class StatusCheck(BaseModel):
+# Pydantic Models
+class User(BaseModel):
     id: str = Field(default_factory=lambda: str(uuid.uuid4()))
-    client_name: str
-    timestamp: datetime = Field(default_factory=datetime.utcnow)
+    email: str
+    name: str
+    picture: Optional[str] = None
+    role: str = "student"  # student or employer
+    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    quiz_completed: bool = False
+    
+class Session(BaseModel):
+    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
+    user_id: str
+    session_token: str
+    expires_at: datetime
+    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
 
-class StatusCheckCreate(BaseModel):
-    client_name: str
+class QuizQuestion(BaseModel):
+    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
+    question: str
+    options: List[str]
+    category: str  # interests, skills, personality, likes, dislikes
 
-# Add your routes to the router instead of directly to app
-@api_router.get("/")
-async def root():
-    return {"message": "Hello World"}
+class QuizResponse(BaseModel):
+    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
+    user_id: str
+    responses: Dict[str, str]  # question_id -> selected_option
+    completed_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
 
-@api_router.post("/status", response_model=StatusCheck)
-async def create_status_check(input: StatusCheckCreate):
-    status_dict = input.dict()
-    status_obj = StatusCheck(**status_dict)
-    _ = await db.status_checks.insert_one(status_obj.dict())
-    return status_obj
+class CareerSuggestion(BaseModel):
+    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
+    user_id: str
+    career_title: str
+    description: str
+    match_percentage: float
+    required_skills: List[str]
+    growth_potential: str
+    average_salary: str
+    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
 
-@api_router.get("/status", response_model=List[StatusCheck])
-async def get_status_checks():
-    status_checks = await db.status_checks.find().to_list(1000)
-    return [StatusCheck(**status_check) for status_check in status_checks]
+class SkillGapAnalysis(BaseModel):
+    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
+    user_id: str
+    career_title: str
+    missing_skills: List[str]
+    existing_skills: List[str]
+    recommended_courses: List[Dict[str, str]]
+    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+
+# Authentication helper
+async def get_current_user(request: Request) -> Optional[User]:
+    # Try to get session_token from cookies first, then from headers
+    session_token = request.cookies.get('session_token')
+    if not session_token:
+        auth_header = request.headers.get('Authorization')
+        if auth_header and auth_header.startswith('Bearer '):
+            session_token = auth_header.split(' ')[1]
+    
+    if not session_token:
+        return None
+    
+    # Check if session exists and is valid
+    session = await db.sessions.find_one({
+        "session_token": session_token,
+        "expires_at": {"$gt": datetime.now(timezone.utc)}
+    })
+    
+    if not session:
+        return None
+    
+    # Get user
+    user = await db.users.find_one({"id": session["user_id"]})
+    if user:
+        return User(**user)
+    return None
+
+# Auth endpoints
+@api_router.get("/auth/session-data")
+async def get_session_data(x_session_id: str = Header(...)):
+    try:
+        # Call Emergent auth service
+        import aiohttp
+        async with aiohttp.ClientSession() as session:
+            async with session.get(
+                "https://demobackend.emergentagent.com/auth/v1/env/oauth/session-data",
+                headers={"X-Session-ID": x_session_id}
+            ) as response:
+                if response.status != 200:
+                    raise HTTPException(status_code=400, detail="Invalid session ID")
+                
+                data = await response.json()
+                
+                # Create or get user
+                user_data = {
+                    "email": data["email"],
+                    "name": data["name"],
+                    "picture": data.get("picture"),
+                    "role": "student"  # default role
+                }
+                
+                # Check if user exists
+                existing_user = await db.users.find_one({"email": data["email"]})
+                if existing_user:
+                    user = User(**existing_user)
+                else:
+                    user = User(**user_data)
+                    await db.users.insert_one(user.dict())
+                
+                # Create session
+                session_data = Session(
+                    user_id=user.id,
+                    session_token=data["session_token"],
+                    expires_at=datetime.now(timezone.utc) + timedelta(days=7)
+                )
+                await db.sessions.insert_one(session_data.dict())
+                
+                return {
+                    "user": user.dict(),
+                    "session_token": data["session_token"]
+                }
+    
+    except Exception as e:
+        raise HTTPException(status_code=400, detail=str(e))
+
+@api_router.post("/auth/logout")
+async def logout(request: Request, response: Response):
+    user = await get_current_user(request)
+    if user:
+        # Remove session from database
+        session_token = request.cookies.get('session_token')
+        if session_token:
+            await db.sessions.delete_one({"session_token": session_token})
+    
+    # Clear cookie
+    response.delete_cookie("session_token", path="/", secure=True, samesite="none")
+    return {"message": "Logged out successfully"}
+
+@api_router.get("/auth/me")
+async def get_current_user_info(request: Request):
+    user = await get_current_user(request)
+    if not user:
+        raise HTTPException(status_code=401, detail="Not authenticated")
+    return user
+
+# Quiz endpoints
+@api_router.get("/quiz/questions")
+async def get_quiz_questions():
+    questions = await db.quiz_questions.find().to_list(length=None)
+    if not questions:
+        # Seed quiz questions if empty
+        await seed_quiz_questions()
+        questions = await db.quiz_questions.find().to_list(length=None)
+    return [QuizQuestion(**q) for q in questions]
+
+@api_router.post("/quiz/submit")
+async def submit_quiz(responses: Dict[str, str], request: Request):
+    user = await get_current_user(request)
+    if not user:
+        raise HTTPException(status_code=401, detail="Not authenticated")
+    
+    # Save quiz response
+    quiz_response = QuizResponse(
+        user_id=user.id,
+        responses=responses
+    )
+    await db.quiz_responses.insert_one(quiz_response.dict())
+    
+    # Mark user as quiz completed
+    await db.users.update_one(
+        {"id": user.id},
+        {"$set": {"quiz_completed": True}}
+    )
+    
+    # Generate AI career suggestions
+    career_suggestions = await generate_career_suggestions(user.id, responses)
+    
+    return {
+        "message": "Quiz submitted successfully",
+        "career_suggestions": career_suggestions
+    }
+
+# Career suggestions endpoints
+@api_router.get("/career/suggestions")
+async def get_career_suggestions(request: Request):
+    user = await get_current_user(request)
+    if not user:
+        raise HTTPException(status_code=401, detail="Not authenticated")
+    
+    suggestions = await db.career_suggestions.find({"user_id": user.id}).to_list(length=None)
+    return [CareerSuggestion(**s) for s in suggestions]
+
+@api_router.get("/career/skill-gap/{career_title}")
+async def get_skill_gap_analysis(career_title: str, request: Request):
+    user = await get_current_user(request)
+    if not user:
+        raise HTTPException(status_code=401, detail="Not authenticated")
+    
+    # Get user's quiz responses
+    quiz_response = await db.quiz_responses.find_one({"user_id": user.id})
+    if not quiz_response:
+        raise HTTPException(status_code=404, detail="Quiz not completed")
+    
+    # Generate skill gap analysis
+    analysis = await generate_skill_gap_analysis(user.id, career_title, quiz_response["responses"])
+    
+    return analysis
+
+# Employer endpoints
+@api_router.get("/employer/candidates")
+async def get_candidates(skill: Optional[str] = None, request: Request):
+    user = await get_current_user(request)
+    if not user or user.role != "employer":
+        raise HTTPException(status_code=403, detail="Access denied")
+    
+    # Get all users who completed quiz
+    filter_query = {"quiz_completed": True, "role": "student"}
+    users = await db.users.find(filter_query).to_list(length=None)
+    
+    candidates = []
+    for u in users:
+        # Get their career suggestions
+        suggestions = await db.career_suggestions.find({"user_id": u["id"]}).to_list(3)
+        candidates.append({
+            "user": User(**u),
+            "career_interests": [s["career_title"] for s in suggestions],
+            "skills": await extract_user_skills(u["id"])
+        })
+    
+    return candidates
+
+# Helper functions
+async def seed_quiz_questions():
+    questions = [
+        # Interests (5 questions)
+        {
+            "question": "Which type of work environment appeals to you most?",
+            "options": ["Creative studio", "Corporate office", "Outdoor field", "Research lab", "Tech startup"],
+            "category": "interests"
+        },
+        {
+            "question": "What kind of problems do you enjoy solving?",
+            "options": ["Technical challenges", "People-related issues", "Creative puzzles", "Business strategy", "Scientific mysteries"],
+            "category": "interests"
+        },
+        {
+            "question": "Which industry excites you the most?",
+            "options": ["Technology", "Healthcare", "Education", "Finance", "Entertainment"],
+            "category": "interests"
+        },
+        {
+            "question": "What motivates you at work?",
+            "options": ["Making a difference", "Financial success", "Recognition", "Learning new things", "Working with others"],
+            "category": "interests"
+        },
+        {
+            "question": "Which work style suits you best?",
+            "options": ["Independent work", "Team collaboration", "Leadership roles", "Supporting others", "Flexible mix"],
+            "category": "interests"
+        },
+        
+        # Skills (5 questions)
+        {
+            "question": "How would you rate your communication skills?",
+            "options": ["Excellent", "Good", "Average", "Needs improvement", "Poor"],
+            "category": "skills"
+        },
+        {
+            "question": "How comfortable are you with technology?",
+            "options": ["Expert level", "Advanced", "Intermediate", "Basic", "Beginner"],
+            "category": "skills"
+        },
+        {
+            "question": "How are your analytical thinking skills?",
+            "options": ["Very strong", "Strong", "Moderate", "Developing", "Weak"],
+            "category": "skills"
+        },
+        {
+            "question": "How do you handle leadership responsibilities?",
+            "options": ["Natural leader", "Comfortable leading", "Situational leader", "Prefer following", "Avoid leadership"],
+            "category": "skills"
+        },
+        {
+            "question": "How creative would you consider yourself?",
+            "options": ["Highly creative", "Creative", "Moderately creative", "Somewhat creative", "Not creative"],
+            "category": "skills"
+        },
+        
+        # Personality (5 questions)
+        {
+            "question": "In social situations, you tend to be:",
+            "options": ["Very outgoing", "Outgoing", "Balanced", "Reserved", "Very reserved"],
+            "category": "personality"
+        },
+        {
+            "question": "When facing deadlines, you:",
+            "options": ["Thrive under pressure", "Work well with pressure", "Manage adequately", "Feel stressed", "Struggle significantly"],
+            "category": "personality"
+        },
+        {
+            "question": "Your approach to new challenges is:",
+            "options": ["Embrace eagerly", "Accept willingly", "Approach cautiously", "Feel anxious", "Avoid if possible"],
+            "category": "personality"
+        },
+        {
+            "question": "You prefer work that requires:",
+            "options": ["Constant variety", "Some variety", "Balanced routine", "Mostly routine", "Complete routine"],
+            "category": "personality"
+        },
+        {
+            "question": "Your decision-making style is:",
+            "options": ["Quick and intuitive", "Thoughtful and fast", "Balanced approach", "Careful and slow", "Very deliberate"],
+            "category": "personality"
+        },
+        
+        # Likes (5 questions)
+        {
+            "question": "What type of tasks do you enjoy most?",
+            "options": ["Analyzing data", "Creating content", "Helping people", "Building things", "Strategizing"],
+            "category": "likes"
+        },
+        {
+            "question": "Which work setting do you prefer?",
+            "options": ["Quiet and focused", "Collaborative and social", "Dynamic and changing", "Structured and organized", "Flexible and varied"],
+            "category": "likes"
+        },
+        {
+            "question": "What gives you the most satisfaction?",
+            "options": ["Completing projects", "Learning new skills", "Helping others succeed", "Solving problems", "Creating something new"],
+            "category": "likes"
+        },
+        {
+            "question": "Which type of recognition matters most to you?",
+            "options": ["Public recognition", "Financial rewards", "Personal satisfaction", "Peer respect", "Career advancement"],
+            "category": "likes"
+        },
+        {
+            "question": "What pace of work do you prefer?",
+            "options": ["Fast-paced and urgent", "Steady with deadlines", "Moderate pace", "Relaxed pace", "Self-directed pace"],
+            "category": "likes"
+        },
+        
+        # Dislikes (5 questions)
+        {
+            "question": "Which work situation would you avoid?",
+            "options": ["High-stress environments", "Repetitive tasks", "Isolation from others", "Unclear expectations", "Micromanagement"],
+            "category": "dislikes"
+        },
+        {
+            "question": "What type of tasks do you find most draining?",
+            "options": ["Administrative work", "Public speaking", "Detail-oriented tasks", "Physical labor", "Conflict resolution"],
+            "category": "dislikes"
+        },
+        {
+            "question": "Which work culture would you avoid?",
+            "options": ["Highly competitive", "Very hierarchical", "Constantly changing", "Overly casual", "Extremely formal"],
+            "category": "dislikes"
+        },
+        {
+            "question": "What scheduling do you dislike most?",
+            "options": ["Night shifts", "Weekend work", "Irregular hours", "Long commutes", "Extended travel"],
+            "category": "dislikes"
+        },
+        {
+            "question": "Which feedback style bothers you most?",
+            "options": ["Harsh criticism", "Vague feedback", "Public criticism", "Delayed feedback", "No feedback at all"],
+            "category": "dislikes"
+        }
+    ]
+    
+    quiz_questions = [QuizQuestion(**q) for q in questions]
+    await db.quiz_questions.insert_many([q.dict() for q in quiz_questions])
+
+async def generate_career_suggestions(user_id: str, responses: Dict[str, str]) -> List[CareerSuggestion]:
+    try:
+        # Prepare responses for AI analysis
+        response_summary = ""
+        for question_id, answer in responses.items():
+            question = await db.quiz_questions.find_one({"id": question_id})
+            if question:
+                response_summary += f"Q: {question['question']}\nA: {answer}\n\n"
+        
+        # Create LLM chat instance
+        chat = LlmChat(
+            api_key=EMERGENT_LLM_KEY,
+            session_id=f"career_analysis_{user_id}",
+            system_message="You are a career counselor AI. Analyze quiz responses and suggest 3 personalized career options with match percentages, required skills, growth potential, and average salary ranges."
+        ).with_model("openai", "gpt-4o")
+        
+        prompt = f"""Based on these quiz responses, please suggest exactly 3 career options that match this person's profile:
+
+{response_summary}
+
+For each career suggestion, provide:
+1. Career title
+2. Brief description (2-3 sentences)
+3. Match percentage (realistic percentage based on responses)
+4. Required skills (list of 5-7 skills)
+5. Growth potential (High/Medium/Low with brief explanation)
+6. Average salary range
+
+Format your response as JSON array with objects containing: career_title, description, match_percentage, required_skills, growth_potential, average_salary"""
+
+        user_message = UserMessage(text=prompt)
+        ai_response = await chat.send_message(user_message)
+        
+        # Parse AI response
+        try:
+            suggestions_data = json.loads(ai_response)
+            if not isinstance(suggestions_data, list):
+                suggestions_data = [suggestions_data]
+        except:
+            # Fallback if JSON parsing fails
+            suggestions_data = [
+                {
+                    "career_title": "Software Developer",
+                    "description": "Design and develop software applications using various programming languages and frameworks.",
+                    "match_percentage": 85.0,
+                    "required_skills": ["Programming", "Problem Solving", "Logical Thinking", "Attention to Detail", "Continuous Learning"],
+                    "growth_potential": "High - Technology sector continues to expand rapidly",
+                    "average_salary": "$70,000 - $120,000"
+                },
+                {
+                    "career_title": "Data Analyst",
+                    "description": "Analyze complex data sets to help organizations make informed business decisions.",
+                    "match_percentage": 78.0,
+                    "required_skills": ["Data Analysis", "Statistics", "Excel/SQL", "Critical Thinking", "Communication"],
+                    "growth_potential": "High - Data-driven decision making is increasingly important",
+                    "average_salary": "$60,000 - $95,000"
+                },
+                {
+                    "career_title": "Project Manager",
+                    "description": "Plan, execute and oversee projects to ensure they are completed on time and within budget.",
+                    "match_percentage": 72.0,
+                    "required_skills": ["Leadership", "Organization", "Communication", "Risk Management", "Team Coordination"],
+                    "growth_potential": "Medium - Steady demand across industries",
+                    "average_salary": "$65,000 - $110,000"
+                }
+            ]
+        
+        # Save career suggestions
+        career_suggestions = []
+        for suggestion in suggestions_data[:3]:  # Ensure only 3 suggestions
+            career_suggestion = CareerSuggestion(
+                user_id=user_id,
+                career_title=suggestion.get("career_title", "Unknown Career"),
+                description=suggestion.get("description", "Career description not available."),
+                match_percentage=float(suggestion.get("match_percentage", 70.0)),
+                required_skills=suggestion.get("required_skills", []),
+                growth_potential=suggestion.get("growth_potential", "Medium"),
+                average_salary=suggestion.get("average_salary", "$50,000 - $80,000")
+            )
+            career_suggestions.append(career_suggestion)
+            await db.career_suggestions.insert_one(career_suggestion.dict())
+        
+        return career_suggestions
+        
+    except Exception as e:
+        # Fallback career suggestions
+        default_suggestions = [
+            CareerSuggestion(
+                user_id=user_id,
+                career_title="Business Analyst",
+                description="Analyze business processes and recommend improvements to enhance efficiency and profitability.",
+                match_percentage=75.0,
+                required_skills=["Analytical Thinking", "Communication", "Problem Solving", "Data Analysis", "Business Acumen"],
+                growth_potential="High - Digital transformation drives demand",
+                average_salary="$60,000 - $100,000"
+            ),
+            CareerSuggestion(
+                user_id=user_id,
+                career_title="Marketing Specialist",
+                description="Develop and implement marketing strategies to promote products and services effectively.",
+                match_percentage=70.0,
+                required_skills=["Creativity", "Communication", "Digital Marketing", "Analytics", "Strategic Thinking"],
+                growth_potential="Medium - Evolving with digital platforms",
+                average_salary="$45,000 - $85,000"
+            ),
+            CareerSuggestion(
+                user_id=user_id,
+                career_title="Operations Manager",
+                description="Oversee daily operations and ensure organizational efficiency and productivity.",
+                match_percentage=68.0,
+                required_skills=["Leadership", "Organization", "Process Improvement", "Team Management", "Decision Making"],
+                growth_potential="Medium - Consistent demand across industries",
+                average_salary="$55,000 - $95,000"
+            )
+        ]
+        
+        for suggestion in default_suggestions:
+            await db.career_suggestions.insert_one(suggestion.dict())
+        
+        return default_suggestions
+
+async def generate_skill_gap_analysis(user_id: str, career_title: str, responses: Dict[str, str]) -> SkillGapAnalysis:
+    # Get career suggestion
+    career_suggestion = await db.career_suggestions.find_one({
+        "user_id": user_id,
+        "career_title": career_title
+    })
+    
+    if not career_suggestion:
+        raise HTTPException(status_code=404, detail="Career suggestion not found")
+    
+    required_skills = career_suggestion["required_skills"]
+    
+    # Analyze user's current skills based on quiz responses
+    existing_skills = []
+    skill_questions = await db.quiz_questions.find({"category": "skills"}).to_list(length=None)
+    
+    for question in skill_questions:
+        user_response = responses.get(question["id"])
+        if user_response in ["Excellent", "Good", "Very strong", "Strong", "Expert level", "Advanced"]:
+            # Extract skill from question
+            if "communication" in question["question"].lower():
+                existing_skills.append("Communication")
+            elif "technology" in question["question"].lower():
+                existing_skills.append("Technology")
+            elif "analytical" in question["question"].lower():
+                existing_skills.append("Analytical Thinking")
+            elif "leadership" in question["question"].lower():
+                existing_skills.append("Leadership")
+            elif "creative" in question["question"].lower():
+                existing_skills.append("Creativity")
+    
+    # Calculate missing skills
+    missing_skills = [skill for skill in required_skills if skill not in existing_skills]
+    
+    # Recommend courses for missing skills
+    recommended_courses = []
+    for skill in missing_skills:
+        courses = get_recommended_courses(skill)
+        recommended_courses.extend(courses)
+    
+    analysis = SkillGapAnalysis(
+        user_id=user_id,
+        career_title=career_title,
+        missing_skills=missing_skills,
+        existing_skills=existing_skills,
+        recommended_courses=recommended_courses
+    )
+    
+    await db.skill_gap_analyses.insert_one(analysis.dict())
+    return analysis
+
+def get_recommended_courses(skill: str) -> List[Dict[str, str]]:
+    course_recommendations = {
+        "Programming": [
+            {"title": "Complete Python Bootcamp", "provider": "Udemy", "duration": "40 hours", "url": "https://udemy.com"},
+            {"title": "JavaScript Fundamentals", "provider": "Coursera", "duration": "30 hours", "url": "https://coursera.org"}
+        ],
+        "Data Analysis": [
+            {"title": "Data Analysis with Python", "provider": "edX", "duration": "50 hours", "url": "https://edx.org"},
+            {"title": "Excel Data Analysis", "provider": "LinkedIn Learning", "duration": "20 hours", "url": "https://linkedin.com/learning"}
+        ],
+        "Communication": [
+            {"title": "Effective Communication Skills", "provider": "Coursera", "duration": "25 hours", "url": "https://coursera.org"},
+            {"title": "Public Speaking Mastery", "provider": "Udemy", "duration": "15 hours", "url": "https://udemy.com"}
+        ],
+        "Leadership": [
+            {"title": "Leadership Principles", "provider": "edX", "duration": "35 hours", "url": "https://edx.org"},
+            {"title": "Team Management", "provider": "LinkedIn Learning", "duration": "30 hours", "url": "https://linkedin.com/learning"}
+        ],
+        "Digital Marketing": [
+            {"title": "Digital Marketing Specialization", "provider": "Coursera", "duration": "60 hours", "url": "https://coursera.org"},
+            {"title": "SEO Fundamentals", "provider": "Udemy", "duration": "25 hours", "url": "https://udemy.com"}
+        ]
+    }
+    
+    return course_recommendations.get(skill, [
+        {"title": f"{skill} Fundamentals", "provider": "Online Learning Platform", "duration": "30 hours", "url": "#"}
+    ])
+
+async def extract_user_skills(user_id: str) -> List[str]:
+    quiz_response = await db.quiz_responses.find_one({"user_id": user_id})
+    if not quiz_response:
+        return []
+    
+    skills = []
+    skill_questions = await db.quiz_questions.find({"category": "skills"}).to_list(length=None)
+    
+    for question in skill_questions:
+        user_response = quiz_response["responses"].get(question["id"])
+        if user_response in ["Excellent", "Good", "Very strong", "Strong", "Expert level", "Advanced"]:
+            if "communication" in question["question"].lower():
+                skills.append("Communication")
+            elif "technology" in question["question"].lower():
+                skills.append("Technology")
+            elif "analytical" in question["question"].lower():
+                skills.append("Analytical Thinking")
+            elif "leadership" in question["question"].lower():
+                skills.append("Leadership")
+            elif "creative" in question["question"].lower():
+                skills.append("Creativity")
+    
+    return skills
+
+# User profile endpoint
+@api_router.get("/profile")
+async def get_user_profile(request: Request):
+    user = await get_current_user(request)
+    if not user:
+        raise HTTPException(status_code=401, detail="Not authenticated")
+    
+    # Get quiz completion status
+    quiz_response = await db.quiz_responses.find_one({"user_id": user.id})
+    
+    # Get career suggestions
+    career_suggestions = await db.career_suggestions.find({"user_id": user.id}).to_list(length=None)
+    
+    profile_data = {
+        "user": user,
+        "quiz_completed": bool(quiz_response),
+        "career_suggestions_count": len(career_suggestions),
+        "skills": await extract_user_skills(user.id) if quiz_response else []
+    }
+    
+    return profile_data
+
+@api_router.put("/profile/role")
+async def update_user_role(role_data: dict, request: Request):
+    user = await get_current_user(request)
+    if not user:
+        raise HTTPException(status_code=401, detail="Not authenticated")
+    
+    role = role_data.get("role")
+    if role not in ["student", "employer"]:
+        raise HTTPException(status_code=400, detail="Invalid role")
+    
+    await db.users.update_one(
+        {"id": user.id},
+        {"$set": {"role": role}}
+    )
+    
+    return {"message": "Role updated successfully"}
 
 # Include the router in the main app
 app.include_router(api_router)

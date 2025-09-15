@@ -1,54 +1,772 @@
-import { useEffect } from "react";
-import "./App.css";
-import { BrowserRouter, Routes, Route } from "react-router-dom";
-import axios from "axios";
+import React, { useState, useEffect } from 'react';
+import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
+import axios from 'axios';
+import './App.css';
+
+// Import UI components
+import { Button } from './components/ui/button';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from './components/ui/card';
+import { Progress } from './components/ui/progress';
+import { Badge } from './components/ui/badge';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from './components/ui/tabs';
+import { Avatar, AvatarFallback, AvatarImage } from './components/ui/avatar';
+import { AlertCircle, Brain, Users, Award, BookOpen, TrendingUp, LogOut, User, Building } from 'lucide-react';
 
 const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
 const API = `${BACKEND_URL}/api`;
 
-const Home = () => {
-  const helloWorldApi = async () => {
+// Auth context
+const AuthContext = React.createContext();
+
+const AuthProvider = ({ children }) => {
+  const [user, setUser] = useState(null);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    checkAuthStatus();
+    handleAuthCallback();
+  }, []);
+
+  const checkAuthStatus = async () => {
     try {
-      const response = await axios.get(`${API}/`);
-      console.log(response.data.message);
-    } catch (e) {
-      console.error(e, `errored out requesting / api`);
+      const response = await axios.get(`${API}/auth/me`, { withCredentials: true });
+      setUser(response.data);
+    } catch (error) {
+      setUser(null);
+    }
+    setLoading(false);
+  };
+
+  const handleAuthCallback = async () => {
+    const urlFragment = window.location.hash;
+    const sessionIdMatch = urlFragment.match(/session_id=([^&]+)/);
+    
+    if (sessionIdMatch) {
+      const sessionId = sessionIdMatch[1];
+      try {
+        const response = await axios.get(`${API}/auth/session-data`, {
+          headers: { 'X-Session-ID': sessionId }
+        });
+        
+        setUser(response.data.user);
+        
+        // Set cookie manually if needed
+        document.cookie = `session_token=${response.data.session_token}; path=/; secure; samesite=none; max-age=${7 * 24 * 60 * 60}`;
+        
+        // Clean URL
+        window.history.replaceState({}, document.title, window.location.pathname);
+        
+      } catch (error) {
+        console.error('Auth callback error:', error);
+      }
     }
   };
 
-  useEffect(() => {
-    helloWorldApi();
-  }, []);
+  const login = () => {
+    const redirectUrl = `${window.location.origin}/dashboard`;
+    window.location.href = `https://auth.emergentagent.com/?redirect=${encodeURIComponent(redirectUrl)}`;
+  };
+
+  const logout = async () => {
+    try {
+      await axios.post(`${API}/auth/logout`, {}, { withCredentials: true });
+      setUser(null);
+    } catch (error) {
+      console.error('Logout error:', error);
+    }
+  };
+
+  const updateRole = async (role) => {
+    try {
+      await axios.put(`${API}/profile/role`, { role }, { withCredentials: true });
+      setUser({ ...user, role });
+    } catch (error) {
+      console.error('Role update error:', error);
+    }
+  };
 
   return (
-    <div>
-      <header className="App-header">
-        <a
-          className="App-link"
-          href="https://emergent.sh"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <img src="https://avatars.githubusercontent.com/in/1201222?s=120&u=2686cf91179bbafbc7a71bfbc43004cf9ae1acea&v=4" />
-        </a>
-        <p className="mt-5">Building something incredible ~!</p>
-      </header>
+    <AuthContext.Provider value={{ user, loading, login, logout, updateRole }}>
+      {children}
+    </AuthContext.Provider>
+  );
+};
+
+const useAuth = () => {
+  const context = React.useContext(AuthContext);
+  if (!context) {
+    throw new Error('useAuth must be used within an AuthProvider');
+  }
+  return context;
+};
+
+// Landing Page Component
+const LandingPage = () => {
+  const { login } = useAuth();
+
+  return (
+    <div className="min-h-screen bg-gradient-to-br from-indigo-50 via-white to-cyan-50">
+      {/* Navigation */}
+      <nav className="flex justify-between items-center p-6 lg:px-12">
+        <div className="flex items-center space-x-2">
+          <Brain className="w-8 h-8 text-indigo-600" />
+          <span className="text-2xl font-bold text-gray-900">CareerMatch</span>
+        </div>
+        <Button onClick={login} className="bg-indigo-600 hover:bg-indigo-700 text-white">
+          Get Started
+        </Button>
+      </nav>
+
+      {/* Hero Section */}
+      <div className="max-w-7xl mx-auto px-6 lg:px-12 py-20">
+        <div className="text-center">
+          <h1 className="text-5xl lg:text-7xl font-bold text-gray-900 mb-6 leading-tight">
+            Discover Your
+            <span className="text-transparent bg-clip-text bg-gradient-to-r from-indigo-600 to-cyan-600 block">
+              Perfect Career
+            </span>
+          </h1>
+          <p className="text-xl text-gray-600 mb-8 max-w-3xl mx-auto leading-relaxed">
+            Take our AI-powered career assessment to uncover personalized career recommendations, 
+            identify skill gaps, and connect with opportunities that match your unique profile.
+          </p>
+          <div className="flex flex-col sm:flex-row gap-4 justify-center">
+            <Button 
+              onClick={login} 
+              size="lg"
+              className="bg-indigo-600 hover:bg-indigo-700 text-white px-8 py-4 text-lg rounded-xl"
+            >
+              Start Career Quiz
+            </Button>
+            <Button 
+              variant="outline" 
+              size="lg"
+              className="border-indigo-200 text-indigo-600 hover:bg-indigo-50 px-8 py-4 text-lg rounded-xl"
+            >
+              Learn More
+            </Button>
+          </div>
+        </div>
+
+        {/* Features Grid */}
+        <div className="grid md:grid-cols-3 gap-8 mt-20">
+          <Card className="border-0 shadow-lg bg-white/50 backdrop-blur">
+            <CardHeader className="text-center pb-4">
+              <div className="w-16 h-16 bg-indigo-100 rounded-full flex items-center justify-center mx-auto mb-4">
+                <Brain className="w-8 h-8 text-indigo-600" />
+              </div>
+              <CardTitle className="text-xl">AI-Powered Assessment</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <p className="text-gray-600 text-center">
+                Our intelligent quiz analyzes your interests, skills, and personality to provide 
+                personalized career recommendations.
+              </p>
+            </CardContent>
+          </Card>
+
+          <Card className="border-0 shadow-lg bg-white/50 backdrop-blur">
+            <CardHeader className="text-center pb-4">
+              <div className="w-16 h-16 bg-cyan-100 rounded-full flex items-center justify-center mx-auto mb-4">
+                <TrendingUp className="w-8 h-8 text-cyan-600" />
+              </div>
+              <CardTitle className="text-xl">Skill Gap Analysis</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <p className="text-gray-600 text-center">
+                Identify missing skills for your dream career and get personalized course 
+                recommendations to bridge the gap.
+              </p>
+            </CardContent>
+          </Card>
+
+          <Card className="border-0 shadow-lg bg-white/50 backdrop-blur">
+            <CardHeader className="text-center pb-4">
+              <div className="w-16 h-16 bg-emerald-100 rounded-full flex items-center justify-center mx-auto mb-4">
+                <Users className="w-8 h-8 text-emerald-600" />
+              </div>
+              <CardTitle className="text-xl">Employer Matching</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <p className="text-gray-600 text-center">
+                Connect with employers looking for candidates with your specific skills 
+                and career interests.
+              </p>
+            </CardContent>
+          </Card>
+        </div>
+      </div>
     </div>
   );
 };
 
-function App() {
+// Quiz Component
+const Quiz = ({ onComplete }) => {
+  const [questions, setQuestions] = useState([]);
+  const [currentQuestion, setCurrentQuestion] = useState(0);
+  const [responses, setResponses] = useState({});
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    fetchQuestions();
+  }, []);
+
+  const fetchQuestions = async () => {
+    try {
+      const response = await axios.get(`${API}/quiz/questions`);
+      setQuestions(response.data);
+    } catch (error) {
+      console.error('Error fetching questions:', error);
+    }
+    setLoading(false);
+  };
+
+  const handleAnswer = (answer) => {
+    setResponses({
+      ...responses,
+      [questions[currentQuestion].id]: answer
+    });
+
+    if (currentQuestion < questions.length - 1) {
+      setCurrentQuestion(currentQuestion + 1);
+    } else {
+      submitQuiz();
+    }
+  };
+
+  const submitQuiz = async () => {
+    try {
+      const response = await axios.post(`${API}/quiz/submit`, responses, { withCredentials: true });
+      onComplete(response.data.career_suggestions);
+    } catch (error) {
+      console.error('Error submitting quiz:', error);
+    }
+  };
+
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center min-h-screen">
+        <div className="text-center">
+          <div className="w-16 h-16 border-4 border-indigo-200 border-t-indigo-600 rounded-full animate-spin mx-auto mb-4"></div>
+          <p className="text-gray-600">Loading quiz questions...</p>
+        </div>
+      </div>
+    );
+  }
+
+  if (questions.length === 0) {
+    return (
+      <div className="flex items-center justify-center min-h-screen">
+        <p className="text-gray-600">No questions available.</p>
+      </div>
+    );
+  }
+
+  const progress = ((currentQuestion + 1) / questions.length) * 100;
+  const question = questions[currentQuestion];
+
+  return (
+    <div className="min-h-screen bg-gradient-to-br from-indigo-50 to-cyan-50 p-6">
+      <div className="max-w-2xl mx-auto">
+        <Card className="shadow-xl border-0">
+          <CardHeader>
+            <div className="text-center mb-6">
+              <h2 className="text-2xl font-bold text-gray-900 mb-2">Career Assessment</h2>
+              <Progress value={progress} className="w-full h-2" />
+              <p className="text-sm text-gray-600 mt-2">
+                Question {currentQuestion + 1} of {questions.length}
+              </p>
+            </div>
+          </CardHeader>
+          <CardContent className="space-y-6">
+            <div>
+              <Badge variant="outline" className="mb-4 capitalize">
+                {question.category}
+              </Badge>
+              <h3 className="text-xl font-semibold text-gray-900 mb-6">
+                {question.question}
+              </h3>
+            </div>
+            
+            <div className="space-y-3">
+              {question.options.map((option, index) => (
+                <Button
+                  key={index}
+                  variant="outline"
+                  className="w-full text-left justify-start p-4 h-auto hover:bg-indigo-50 hover:border-indigo-300"
+                  onClick={() => handleAnswer(option)}
+                >
+                  {option}
+                </Button>
+              ))}
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+    </div>
+  );
+};
+
+// Career Suggestions Component
+const CareerSuggestions = ({ suggestions }) => {
+  const [selectedCareer, setSelectedCareer] = useState(null);
+  const [skillGap, setSkillGap] = useState(null);
+  const [loadingSkillGap, setLoadingSkillGap] = useState(false);
+
+  const handleSkillGapAnalysis = async (careerTitle) => {
+    setLoadingSkillGap(true);
+    try {
+      const response = await axios.get(`${API}/career/skill-gap/${encodeURIComponent(careerTitle)}`, { 
+        withCredentials: true 
+      });
+      setSkillGap(response.data);
+      setSelectedCareer(careerTitle);
+    } catch (error) {
+      console.error('Error fetching skill gap analysis:', error);
+    }
+    setLoadingSkillGap(false);
+  };
+
+  return (
+    <div className="min-h-screen bg-gradient-to-br from-indigo-50 to-cyan-50 p-6">
+      <div className="max-w-6xl mx-auto">
+        <div className="text-center mb-12">
+          <h2 className="text-4xl font-bold text-gray-900 mb-4">Your Career Matches</h2>
+          <p className="text-xl text-gray-600">Based on your assessment, here are your top career recommendations</p>
+        </div>
+
+        <div className="grid lg:grid-cols-3 gap-8 mb-12">
+          {suggestions.map((suggestion, index) => (
+            <Card key={index} className="shadow-xl border-0 hover:shadow-2xl transition-shadow">
+              <CardHeader>
+                <div className="flex items-center justify-between mb-2">
+                  <Badge variant="secondary" className="bg-indigo-100 text-indigo-700">
+                    {Math.round(suggestion.match_percentage)}% Match
+                  </Badge>
+                  <Award className="w-5 h-5 text-yellow-500" />
+                </div>
+                <CardTitle className="text-xl">{suggestion.career_title}</CardTitle>
+                <CardDescription>{suggestion.description}</CardDescription>
+              </CardHeader>
+              <CardContent>
+                <div className="space-y-4">
+                  <div>
+                    <h4 className="font-semibold text-gray-900 mb-2">Required Skills:</h4>
+                    <div className="flex flex-wrap gap-2">
+                      {suggestion.required_skills.map((skill, idx) => (
+                        <Badge key={idx} variant="outline" className="text-xs">
+                          {skill}
+                        </Badge>
+                      ))}
+                    </div>
+                  </div>
+                  
+                  <div>
+                    <h4 className="font-semibold text-gray-900 mb-1">Growth Potential:</h4>
+                    <p className="text-sm text-gray-600">{suggestion.growth_potential}</p>
+                  </div>
+                  
+                  <div>
+                    <h4 className="font-semibold text-gray-900 mb-1">Average Salary:</h4>
+                    <p className="text-sm text-green-600 font-medium">{suggestion.average_salary}</p>
+                  </div>
+                  
+                  <Button 
+                    onClick={() => handleSkillGapAnalysis(suggestion.career_title)}
+                    className="w-full bg-indigo-600 hover:bg-indigo-700"
+                    disabled={loadingSkillGap}
+                  >
+                    {loadingSkillGap && selectedCareer === suggestion.career_title 
+                      ? "Analyzing..." 
+                      : "View Skill Gap Analysis"
+                    }
+                  </Button>
+                </div>
+              </CardContent>
+            </Card>
+          ))}
+        </div>
+
+        {/* Skill Gap Analysis */}
+        {skillGap && (
+          <Card className="shadow-xl border-0">
+            <CardHeader>
+              <CardTitle className="text-2xl">Skill Gap Analysis - {skillGap.career_title}</CardTitle>
+              <CardDescription>See what skills you have and what you need to develop</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <div className="grid md:grid-cols-2 gap-8">
+                <div>
+                  <h3 className="text-lg font-semibold text-green-700 mb-4 flex items-center">
+                    <Award className="w-5 h-5 mr-2" />
+                    Your Existing Skills
+                  </h3>
+                  <div className="space-y-2">
+                    {skillGap.existing_skills.map((skill, index) => (
+                      <Badge key={index} className="bg-green-100 text-green-700 mr-2 mb-2">
+                        {skill}
+                      </Badge>
+                    ))}
+                    {skillGap.existing_skills.length === 0 && (
+                      <p className="text-gray-500">Complete the quiz to identify your skills</p>
+                    )}
+                  </div>
+                </div>
+                
+                <div>
+                  <h3 className="text-lg font-semibold text-orange-700 mb-4 flex items-center">
+                    <AlertCircle className="w-5 h-5 mr-2" />
+                    Skills to Develop
+                  </h3>
+                  <div className="space-y-2">
+                    {skillGap.missing_skills.map((skill, index) => (
+                      <Badge key={index} variant="outline" className="border-orange-200 text-orange-700 mr-2 mb-2">
+                        {skill}
+                      </Badge>
+                    ))}
+                  </div>
+                </div>
+              </div>
+              
+              {skillGap.recommended_courses.length > 0 && (
+                <div className="mt-8">
+                  <h3 className="text-lg font-semibold text-blue-700 mb-4 flex items-center">
+                    <BookOpen className="w-5 h-5 mr-2" />
+                    Recommended Courses
+                  </h3>
+                  <div className="grid md:grid-cols-2 gap-4">
+                    {skillGap.recommended_courses.map((course, index) => (
+                      <Card key={index} className="border border-blue-200">
+                        <CardContent className="p-4">
+                          <h4 className="font-semibold">{course.title}</h4>
+                          <p className="text-sm text-gray-600">{course.provider} • {course.duration}</p>
+                        </CardContent>
+                      </Card>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </CardContent>
+          </Card>
+        )}
+      </div>
+    </div>
+  );
+};
+
+// Dashboard Component
+const Dashboard = () => {
+  const { user, logout, updateRole } = useAuth();
+  const [activeTab, setActiveTab] = useState("overview");
+  const [profile, setProfile] = useState(null);
+  const [candidates, setCandidates] = useState([]);
+  const [careerSuggestions, setCareerSuggestions] = useState([]);
+  const [showQuiz, setShowQuiz] = useState(false);
+
+  useEffect(() => {
+    fetchProfile();
+    if (user?.role === 'employer') {
+      fetchCandidates();
+    }
+    fetchCareerSuggestions();
+  }, [user]);
+
+  const fetchProfile = async () => {
+    try {
+      const response = await axios.get(`${API}/profile`, { withCredentials: true });
+      setProfile(response.data);
+    } catch (error) {
+      console.error('Error fetching profile:', error);
+    }
+  };
+
+  const fetchCandidates = async () => {
+    try {
+      const response = await axios.get(`${API}/employer/candidates`, { withCredentials: true });
+      setCandidates(response.data);
+    } catch (error) {
+      console.error('Error fetching candidates:', error);
+    }
+  };
+
+  const fetchCareerSuggestions = async () => {
+    try {
+      const response = await axios.get(`${API}/career/suggestions`, { withCredentials: true });
+      setCareerSuggestions(response.data);
+    } catch (error) {
+      console.error('Error fetching career suggestions:', error);
+    }
+  };
+
+  const handleQuizComplete = (suggestions) => {
+    setCareerSuggestions(suggestions);
+    setShowQuiz(false);
+    fetchProfile();
+  };
+
+  if (showQuiz) {
+    return <Quiz onComplete={handleQuizComplete} />;
+  }
+
+  if (careerSuggestions.length > 0 && !profile?.quiz_completed) {
+    return <CareerSuggestions suggestions={careerSuggestions} />;
+  }
+
+  return (
+    <div className="min-h-screen bg-gray-50">
+      {/* Navigation */}
+      <nav className="bg-white shadow-sm border-b">
+        <div className="max-w-7xl mx-auto px-6">
+          <div className="flex justify-between items-center h-16">
+            <div className="flex items-center space-x-4">
+              <Brain className="w-8 h-8 text-indigo-600" />
+              <span className="text-xl font-bold text-gray-900">CareerMatch</span>
+            </div>
+            
+            <div className="flex items-center space-x-4">
+              <div className="flex items-center space-x-2">
+                <Button
+                  variant={user?.role === 'student' ? 'default' : 'outline'}
+                  size="sm"
+                  onClick={() => updateRole('student')}
+                  className="flex items-center space-x-1"
+                >
+                  <User className="w-4 h-4" />
+                  <span>Student</span>
+                </Button>
+                <Button
+                  variant={user?.role === 'employer' ? 'default' : 'outline'}
+                  size="sm"
+                  onClick={() => updateRole('employer')}
+                  className="flex items-center space-x-1"
+                >
+                  <Building className="w-4 h-4" />
+                  <span>Employer</span>
+                </Button>
+              </div>
+              
+              <Avatar>
+                <AvatarImage src={user?.picture} />
+                <AvatarFallback>{user?.name?.charAt(0)}</AvatarFallback>
+              </Avatar>
+              
+              <Button variant="ghost" size="sm" onClick={logout}>
+                <LogOut className="w-4 h-4" />
+              </Button>
+            </div>
+          </div>
+        </div>
+      </nav>
+
+      <div className="max-w-7xl mx-auto p-6">
+        <div className="mb-8">
+          <h1 className="text-3xl font-bold text-gray-900">
+            Welcome back, {user?.name}!
+          </h1>
+          <p className="text-gray-600 mt-2">
+            {user?.role === 'employer' 
+              ? 'Find the perfect candidates for your organization' 
+              : 'Continue your career journey'}
+          </p>
+        </div>
+
+        <Tabs value={activeTab} onValueChange={setActiveTab}>
+          <TabsList className="grid w-full grid-cols-3">
+            <TabsTrigger value="overview">Overview</TabsTrigger>
+            <TabsTrigger value="career">
+              {user?.role === 'employer' ? 'Candidates' : 'Career Path'}
+            </TabsTrigger>
+            <TabsTrigger value="progress">Progress</TabsTrigger>
+          </TabsList>
+
+          <TabsContent value="overview" className="space-y-6">
+            <div className="grid md:grid-cols-3 gap-6">
+              <Card>
+                <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                  <CardTitle className="text-sm font-medium">Quiz Status</CardTitle>
+                  <Brain className="h-4 w-4 text-muted-foreground" />
+                </CardHeader>
+                <CardContent>
+                  <div className="text-2xl font-bold">
+                    {profile?.quiz_completed ? 'Completed' : 'Not Started'}
+                  </div>
+                  {!profile?.quiz_completed && (
+                    <Button 
+                      onClick={() => setShowQuiz(true)}
+                      className="w-full mt-4"
+                    >
+                      Take Career Quiz
+                    </Button>
+                  )}
+                </CardContent>
+              </Card>
+
+              <Card>
+                <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                  <CardTitle className="text-sm font-medium">
+                    {user?.role === 'employer' ? 'Total Candidates' : 'Career Matches'}
+                  </CardTitle>
+                  <Users className="h-4 w-4 text-muted-foreground" />
+                </CardHeader>
+                <CardContent>
+                  <div className="text-2xl font-bold">
+                    {user?.role === 'employer' ? candidates.length : careerSuggestions.length}
+                  </div>
+                </CardContent>
+              </Card>
+
+              <Card>
+                <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                  <CardTitle className="text-sm font-medium">Your Skills</CardTitle>
+                  <Award className="h-4 w-4 text-muted-foreground" />
+                </CardHeader>
+                <CardContent>
+                  <div className="text-2xl font-bold">
+                    {profile?.skills?.length || 0}
+                  </div>
+                </CardContent>
+              </Card>
+            </div>
+          </TabsContent>
+
+          <TabsContent value="career" className="space-y-6">
+            {user?.role === 'employer' ? (
+              <Card>
+                <CardHeader>
+                  <CardTitle>Available Candidates</CardTitle>
+                  <CardDescription>Students who have completed their career assessments</CardDescription>
+                </CardHeader>
+                <CardContent>
+                  <div className="space-y-4">
+                    {candidates.map((candidate, index) => (
+                      <div key={index} className="border rounded-lg p-4">
+                        <div className="flex items-start justify-between">
+                          <div className="flex items-center space-x-4">
+                            <Avatar>
+                              <AvatarImage src={candidate.user.picture} />
+                              <AvatarFallback>{candidate.user.name.charAt(0)}</AvatarFallback>
+                            </Avatar>
+                            <div>
+                              <h3 className="font-semibold">{candidate.user.name}</h3>
+                              <p className="text-sm text-gray-600">{candidate.user.email}</p>
+                            </div>
+                          </div>
+                          <div className="text-right">
+                            <div className="flex flex-wrap gap-1 mb-2">
+                              {candidate.skills.map((skill, idx) => (
+                                <Badge key={idx} variant="secondary" className="text-xs">
+                                  {skill}
+                                </Badge>
+                              ))}
+                            </div>
+                            <div className="text-sm text-gray-600">
+                              Interested in: {candidate.career_interests.join(', ')}
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                    ))}
+                    {candidates.length === 0 && (
+                      <p className="text-center text-gray-500 py-8">No candidates available</p>
+                    )}
+                  </div>
+                </CardContent>
+              </Card>
+            ) : (
+              <div>
+                {careerSuggestions.length > 0 ? (
+                  <CareerSuggestions suggestions={careerSuggestions} />
+                ) : (
+                  <Card>
+                    <CardHeader>
+                      <CardTitle>Career Recommendations</CardTitle>
+                      <CardDescription>Complete the career quiz to get personalized recommendations</CardDescription>
+                    </CardHeader>
+                    <CardContent>
+                      <Button onClick={() => setShowQuiz(true)}>
+                        Start Career Assessment
+                      </Button>
+                    </CardContent>
+                  </Card>
+                )}
+              </div>
+            )}
+          </TabsContent>
+
+          <TabsContent value="progress" className="space-y-6">
+            <Card>
+              <CardHeader>
+                <CardTitle>Your Progress</CardTitle>
+                <CardDescription>Track your career development journey</CardDescription>
+              </CardHeader>
+              <CardContent>
+                <div className="space-y-4">
+                  <div className="flex items-center justify-between">
+                    <span>Career Assessment</span>
+                    <Badge variant={profile?.quiz_completed ? "default" : "secondary"}>
+                      {profile?.quiz_completed ? "Completed" : "Pending"}
+                    </Badge>
+                  </div>
+                  <div className="flex items-center justify-between">
+                    <span>Career Matches Found</span>
+                    <Badge variant={careerSuggestions.length > 0 ? "default" : "secondary"}>
+                      {careerSuggestions.length} matches
+                    </Badge>
+                  </div>
+                  <div className="flex items-center justify-between">
+                    <span>Skills Identified</span>
+                    <Badge variant={profile?.skills?.length > 0 ? "default" : "secondary"}>
+                      {profile?.skills?.length || 0} skills
+                    </Badge>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+          </TabsContent>
+        </Tabs>
+      </div>
+    </div>
+  );
+};
+
+// Main App Component
+const App = () => {
+  const { user, loading } = useAuth();
+
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center min-h-screen">
+        <div className="text-center">
+          <div className="w-16 h-16 border-4 border-indigo-200 border-t-indigo-600 rounded-full animate-spin mx-auto mb-4"></div>
+          <p className="text-gray-600">Loading...</p>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="App">
       <BrowserRouter>
         <Routes>
-          <Route path="/" element={<Home />}>
-            <Route index element={<Home />} />
-          </Route>
+          <Route 
+            path="/" 
+            element={user ? <Navigate to="/dashboard" /> : <LandingPage />} 
+          />
+          <Route 
+            path="/dashboard" 
+            element={user ? <Dashboard /> : <Navigate to="/" />} 
+          />
         </Routes>
       </BrowserRouter>
     </div>
   );
-}
+};
 
-export default App;
+// Wrap App with AuthProvider
+const AppWithAuth = () => (
+  <AuthProvider>
+    <App />
+  </AuthProvider>
+);
+
+export default AppWithAuth;
