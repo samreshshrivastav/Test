@@ -193,6 +193,37 @@ class DynamicQuizAPITester:
         )
         return success
 
+    def test_dynamic_quiz_next_question_without_auth(self):
+        """Test dynamic quiz next question without authentication"""
+        success, response = self.run_test(
+            "Get Next Question (No Auth)",
+            "GET",
+            "quiz/next-question",
+            401
+        )
+        return success
+
+    def test_dynamic_quiz_answer_without_auth(self):
+        """Test dynamic quiz answer submission without authentication"""
+        success, response = self.run_test(
+            "Submit Answer (No Auth)",
+            "POST",
+            "quiz/answer",
+            401,
+            data={"question_id": "test_id", "answer": "test_answer"}
+        )
+        return success
+
+    def test_dynamic_quiz_reset_without_auth(self):
+        """Test dynamic quiz reset without authentication"""
+        success, response = self.run_test(
+            "Reset Quiz (No Auth)",
+            "POST",
+            "quiz/reset",
+            401
+        )
+        return success
+
     def test_career_roadmap_endpoints_without_auth(self):
         """Test new career roadmap endpoints without authentication"""
         print("\n🛣️  Testing Career Roadmap Endpoints (No Auth)...")
