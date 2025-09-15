@@ -272,22 +272,37 @@ const DynamicQuiz = ({ onComplete }) => {
       <div className="flex items-center justify-center min-h-screen">
         <div className="text-center">
           <div className="w-16 h-16 border-4 border-indigo-200 border-t-indigo-600 rounded-full animate-spin mx-auto mb-4"></div>
-          <p className="text-gray-600">Loading quiz questions...</p>
+          <p className="text-gray-600">
+            {hasMore ? "Loading your personalized question..." : "Generating your career recommendations..."}
+          </p>
         </div>
       </div>
     );
   }
 
-  if (questions.length === 0) {
+  if (!hasMore) {
     return (
       <div className="flex items-center justify-center min-h-screen">
-        <p className="text-gray-600">No questions available.</p>
+        <div className="text-center">
+          <div className="w-16 h-16 border-4 border-green-200 border-t-green-600 rounded-full animate-spin mx-auto mb-4"></div>
+          <h2 className="text-2xl font-bold text-gray-900 mb-2">Quiz Completed!</h2>
+          <p className="text-gray-600">Analyzing your responses and generating personalized career suggestions...</p>
+        </div>
       </div>
     );
   }
 
-  const progress = ((currentQuestion + 1) / questions.length) * 100;
-  const question = questions[currentQuestion];
+  if (!currentQuestion) {
+    return (
+      <div className="flex items-center justify-center min-h-screen">
+        <p className="text-gray-600">Unable to load question. Please try again.</p>
+      </div>
+    );
+  }
+
+  // Estimate progress (since it's dynamic, we'll use a rough estimate)
+  const estimatedTotal = Math.max(10, progress + 5); // Estimate total questions
+  const progressPercentage = (progress / estimatedTotal) * 100;
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-indigo-50 to-cyan-50 p-6">
@@ -295,35 +310,51 @@ const DynamicQuiz = ({ onComplete }) => {
         <Card className="shadow-xl border-0">
           <CardHeader>
             <div className="text-center mb-6">
-              <h2 className="text-2xl font-bold text-gray-900 mb-2">Career Assessment</h2>
-              <Progress value={progress} className="w-full h-2" />
+              <h2 className="text-2xl font-bold text-gray-900 mb-2">🧠 Dynamic Career Assessment</h2>
+              <Progress value={progressPercentage} className="w-full h-3" />
               <p className="text-sm text-gray-600 mt-2">
-                Question {currentQuestion + 1} of {questions.length}
+                Question {progress + 1} • Personalized for you
               </p>
+              {currentQuestion.industry_context && (
+                <Badge variant="secondary" className="mt-2">
+                  {currentQuestion.industry_context.replace('_', ' ').toUpperCase()}
+                </Badge>
+              )}
             </div>
           </CardHeader>
           <CardContent className="space-y-6">
             <div>
               <Badge variant="outline" className="mb-4 capitalize">
-                {question.category}
+                {currentQuestion.category.replace('_', ' ')}
+                {currentQuestion.importance_weight > 1 && <span className="ml-1">⭐</span>}
               </Badge>
-              <h3 className="text-xl font-semibold text-gray-900 mb-6">
-                {question.question}
+              <h3 className="text-xl font-semibold text-gray-900 mb-6 leading-relaxed">
+                {currentQuestion.question}
               </h3>
             </div>
             
             <div className="space-y-3">
-              {question.options.map((option, index) => (
+              {currentQuestion.options.map((option, index) => (
                 <Button
                   key={index}
                   variant="outline"
-                  className="w-full text-left justify-start p-4 h-auto hover:bg-indigo-50 hover:border-indigo-300"
+                  className="w-full text-left justify-start p-4 h-auto hover:bg-indigo-50 hover:border-indigo-300 transition-all duration-200 disabled:opacity-50"
                   onClick={() => handleAnswer(option)}
+                  disabled={answering}
                 >
-                  {option}
+                  <span className="text-base">{option}</span>
                 </Button>
               ))}
             </div>
+            
+            {answering && (
+              <div className="text-center">
+                <div className="inline-flex items-center text-indigo-600">
+                  <div className="w-4 h-4 border-2 border-indigo-200 border-t-indigo-600 rounded-full animate-spin mr-2"></div>
+                  Processing your answer...
+                </div>
+              </div>
+            )}
           </CardContent>
         </Card>
       </div>
