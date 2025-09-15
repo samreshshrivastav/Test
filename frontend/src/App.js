@@ -462,6 +462,9 @@ const Dashboard = () => {
   const [candidates, setCandidates] = useState([]);
   const [careerSuggestions, setCareerSuggestions] = useState([]);
   const [showQuiz, setShowQuiz] = useState(false);
+  const [showRoadmap, setShowRoadmap] = useState(false);
+  const [roadmapData, setRoadmapData] = useState(null);
+  const [selectedCareerForRoadmap, setSelectedCareerForRoadmap] = useState("");
 
   useEffect(() => {
     fetchProfile();
