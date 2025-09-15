@@ -405,6 +405,64 @@ def create_dynamic_question_tree():
             "category": "interests",
             "industry_context": "creative",
             "importance_weight": 2.0
+        },
+        {
+            "id": "creative_inspiration_source",
+            "question": "What inspires your creative work most?",
+            "options": [
+                "🌍 Real-world problems and social issues",
+                "❤️ Human emotions and personal stories",
+                "🔬 New technologies and digital possibilities",
+                "🏛️ Art history and cultural traditions",
+                "🌿 Nature, patterns, and organic forms",
+                "🎯 Brand challenges and commercial objectives"
+            ],
+            "category": "inspiration",
+            "industry_context": "creative",
+            "importance_weight": 1.5
+        },
+        {
+            "id": "creative_work_process",
+            "question": "How do you prefer to approach creative projects?",
+            "options": [
+                "🎨 Free-form exploration - Let creativity flow naturally",
+                "📋 Structured process - Follow systematic creative methods",
+                "👥 Collaborative brainstorming - Work with others to generate ideas",
+                "🔍 Research-driven - Deep dive into context and background",
+                "⚡ Rapid prototyping - Quick iterations and fast feedback",
+                "🧘 Reflective contemplation - Take time for ideas to develop"
+            ],
+            "category": "creative_process",
+            "industry_context": "creative"
+        },
+        {
+            "id": "creative_impact_goal",
+            "question": "What impact do you want your creative work to have?",
+            "options": [
+                "💭 Make people think differently about important issues",
+                "😊 Bring joy and positive emotions to people's lives",
+                "📚 Educate and inform audiences about complex topics",
+                "🛍️ Influence purchasing decisions and brand perception",
+                "🎭 Entertain and provide escapism from daily life",
+                "🌟 Inspire others to pursue their own creative expressions"
+            ],
+            "category": "creative_impact",
+            "industry_context": "creative",
+            "importance_weight": 1.8
+        },
+        {
+            "id": "creative_collaboration_style",
+            "question": "In creative collaborations, you typically:",
+            "options": [
+                "🎯 Lead creative direction and vision setting",
+                "🛠️ Focus on execution and bringing ideas to life",
+                "💡 Generate innovative concepts and possibilities",
+                "🔍 Provide constructive feedback and refinement",
+                "🤝 Facilitate team creativity and communication",
+                "📊 Ensure creative work meets strategic objectives"
+            ],
+            "category": "collaboration_role",
+            "industry_context": "creative"
         }
     ]
     
