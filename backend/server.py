@@ -573,12 +573,109 @@ def create_dynamic_question_tree():
         }
     ]
     
+    # Research deep dive questions
+    research_questions = [
+        {
+            "id": "research_methodology_preference",
+            "question": "What type of research approach appeals to you most?",
+            "options": [
+                "🔬 Scientific experiments and controlled studies",
+                "📊 Data analysis and statistical modeling",
+                "👥 Human behavior and social research",
+                "🌍 Field research and real-world observation",
+                "📚 Literature review and knowledge synthesis",
+                "💡 Applied research solving practical problems"
+            ],
+            "category": "interests",
+            "industry_context": "research",
+            "importance_weight": 2.0
+        },
+        {
+            "id": "research_subject_area",
+            "question": "Which research domain fascinates you most?",
+            "options": [
+                "🧬 Life sciences and biotechnology",
+                "🌌 Physical sciences and engineering",
+                "🧠 Psychology and cognitive science",
+                "🏛️ Social sciences and policy research",
+                "💻 Computer science and AI research",
+                "🌿 Environmental and sustainability studies"
+            ],
+            "category": "research_domain",
+            "industry_context": "research",
+            "importance_weight": 1.8
+        },
+        {
+            "id": "research_output_preference",
+            "question": "How do you prefer to share research findings?",
+            "options": [
+                "📄 Academic papers and peer-reviewed publications",
+                "🎤 Conferences and professional presentations",
+                "📺 Public communication and media outreach",
+                "💼 Industry reports and business applications",
+                "👥 Teaching and educational materials",
+                "🌐 Open source tools and public datasets"
+            ],
+            "category": "communication_style",
+            "industry_context": "research"
+        }
+    ]
+    
+    # Hands-on deep dive questions
+    hands_on_questions = [
+        {
+            "id": "hands_on_building_preference",
+            "question": "What type of building and creating excites you most?",
+            "options": [
+                "🏗️ Physical construction and architecture",
+                "⚙️ Mechanical systems and engineering",
+                "🎨 Crafts and artistic creations",
+                "🌱 Gardening and sustainable living",
+                "🔧 Repair and restoration work",
+                "🏭 Manufacturing and production systems"
+            ],
+            "category": "interests",
+            "industry_context": "hands_on",
+            "importance_weight": 2.0
+        },
+        {
+            "id": "hands_on_work_setting",
+            "question": "Where do you prefer to do hands-on work?",
+            "options": [
+                "🏭 Industrial workshop or factory",
+                "🏠 Home workshop or garage",
+                "🌳 Outdoor field or construction sites",
+                "🔬 Technical laboratory or cleanroom",
+                "🎨 Art studio or creative space",
+                "🚗 Mobile service or client locations"
+            ],
+            "category": "work_environment",
+            "industry_context": "hands_on"
+        },
+        {
+            "id": "hands_on_problem_solving",
+            "question": "When facing hands-on challenges, you prefer to:",
+            "options": [
+                "📐 Plan thoroughly with blueprints and specifications",
+                "🛠️ Jump in and figure it out through trial and error",
+                "📚 Research best practices and established methods",
+                "👥 Collaborate with experienced craftspeople",
+                "💡 Innovate and find creative new approaches",
+                "🎯 Focus on practical solutions that work reliably"
+            ],
+            "category": "problem_solving_style",
+            "industry_context": "hands_on"
+        }
+    ]
+
     return {
         "starter": starter_questions,
         "technology_deep_dive": tech_questions,
         "business_deep_dive": business_questions,
         "creative_deep_dive": creative_questions,
         "people_deep_dive": people_questions,
+        "research_deep_dive": research_questions,
+        "hands_on_deep_dive": hands_on_questions,
         "universal": universal_questions
     }
 
