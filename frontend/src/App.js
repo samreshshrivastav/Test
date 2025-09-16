@@ -565,7 +565,7 @@ const CareerSuggestions = ({ suggestions, onGenerateRoadmap }) => {
                   <div>
                     <h4 className="font-semibold text-gray-900 mb-2">Required Skills:</h4>
                     <div className="flex flex-wrap gap-2">
-                      {suggestion.required_skills.map((skill, idx) => (
+                      {(suggestion.required_skills || []).map((skill, idx) => (
                         <Badge key={idx} variant="outline" className="text-xs">
                           {skill}
                         </Badge>
