@@ -702,6 +702,9 @@ const Dashboard = () => {
       setProfile(response.data);
     } catch (error) {
       console.error('Error fetching profile:', error);
+      setProfile(null);
+    } finally {
+      setLoading(false);
     }
   };
 
