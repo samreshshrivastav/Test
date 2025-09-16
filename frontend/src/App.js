@@ -987,8 +987,14 @@ const Dashboard = () => {
                         </div>
                       </div>
                     ))}
-                    {candidates.length === 0 && (
+                    {(!candidates || candidates.length === 0) && !loading && (
                       <p className="text-center text-gray-500 py-8">No candidates available</p>
+                    )}
+                    {loading && (
+                      <div className="text-center py-8">
+                        <div className="w-8 h-8 border-4 border-indigo-200 border-t-indigo-600 rounded-full animate-spin mx-auto mb-2"></div>
+                        <p className="text-gray-500">Loading...</p>
+                      </div>
                     )}
                   </div>
                 </CardContent>
