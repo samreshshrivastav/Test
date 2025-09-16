@@ -1001,7 +1001,12 @@ const Dashboard = () => {
               </Card>
             ) : (
               <div>
-                {careerSuggestions.length > 0 ? (
+                {loading ? (
+                  <div className="text-center py-8">
+                    <div className="w-8 h-8 border-4 border-indigo-200 border-t-indigo-600 rounded-full animate-spin mx-auto mb-2"></div>
+                    <p className="text-gray-500">Loading career recommendations...</p>
+                  </div>
+                ) : careerSuggestions && careerSuggestions.length > 0 ? (
                   <CareerSuggestions suggestions={careerSuggestions} onGenerateRoadmap={generateCareerRoadmap} />
                 ) : (
                   <Card>
