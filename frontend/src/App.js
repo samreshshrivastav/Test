@@ -837,6 +837,29 @@ const Dashboard = () => {
               ? 'Find the perfect candidates for your organization' 
               : 'Continue your career journey'}
           </p>
+          
+          {user?.role === 'student' && (
+            <div className="mt-4 p-4 bg-gradient-to-r from-blue-50 to-indigo-50 rounded-lg border border-blue-200">
+              <div className="flex items-center justify-between">
+                <div>
+                  <h3 className="font-semibold text-blue-900">Profile Credibility</h3>
+                  <p className="text-blue-700 text-sm">Stand out to employers with a complete profile</p>
+                </div>
+                <div className="text-right">
+                  <div className="text-2xl font-bold text-blue-600">85%</div>
+                  <p className="text-xs text-blue-600">Credibility Score</p>
+                </div>
+              </div>
+              <div className="mt-3">
+                <div className="bg-blue-200 rounded-full h-2">
+                  <div className="bg-blue-600 h-2 rounded-full" style={{width: '85%'}}></div>
+                </div>
+                <p className="text-xs text-blue-600 mt-1">
+                  💡 Add portfolio projects to reach 100%
+                </p>
+              </div>
+            </div>
+          )}
         </div>
 
         <Tabs value={activeTab} onValueChange={setActiveTab}>
