@@ -470,7 +470,7 @@ const CareerRoadmap = ({ roadmap, careerTitle, onBack, onBookExpert }) => {
               </CardHeader>
               <CardContent>
                 <ul className="space-y-2">
-                  {roadmap.networking_suggestions.map((suggestion, index) => (
+                  {(roadmap.networking_suggestions || []).map((suggestion, index) => (
                     <li key={index} className="flex items-start">
                       <span className="w-2 h-2 bg-cyan-500 rounded-full mt-2 mr-3 flex-shrink-0"></span>
                       <span className="text-gray-700">{suggestion}</span>
