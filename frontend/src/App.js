@@ -640,7 +640,7 @@ const CareerSuggestions = ({ suggestions, onGenerateRoadmap }) => {
                     Skills to Develop
                   </h3>
                   <div className="space-y-2">
-                    {skillGap.missing_skills.map((skill, index) => (
+                    {(skillGap.missing_skills || []).map((skill, index) => (
                       <Badge key={index} variant="outline" className="border-orange-200 text-orange-700 mr-2 mb-2">
                         {skill}
                       </Badge>
