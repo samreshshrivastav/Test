@@ -741,7 +741,7 @@ const Dashboard = () => {
       setShowRoadmap(true);
     } catch (error) {
       console.error('Error generating roadmap:', error);
-      alert('Error generating career roadmap. Please try again.');
+      console.error('Error generating career roadmap. Please try again.');
     }
   };
 
