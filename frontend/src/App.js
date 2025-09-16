@@ -649,14 +649,14 @@ const CareerSuggestions = ({ suggestions, onGenerateRoadmap }) => {
                 </div>
               </div>
               
-              {skillGap.recommended_courses.length > 0 && (
+              {skillGap.recommended_courses && skillGap.recommended_courses.length > 0 && (
                 <div className="mt-8">
                   <h3 className="text-lg font-semibold text-blue-700 mb-4 flex items-center">
                     <BookOpen className="w-5 h-5 mr-2" />
                     Recommended Courses
                   </h3>
                   <div className="grid md:grid-cols-2 gap-4">
-                    {skillGap.recommended_courses.map((course, index) => (
+                    {(skillGap.recommended_courses || []).map((course, index) => (
                       <Card key={index} className="border border-blue-200">
                         <CardContent className="p-4">
                           <h4 className="font-semibold">{course.title}</h4>
