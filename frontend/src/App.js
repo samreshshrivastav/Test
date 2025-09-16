@@ -623,12 +623,12 @@ const CareerSuggestions = ({ suggestions, onGenerateRoadmap }) => {
                     Your Existing Skills
                   </h3>
                   <div className="space-y-2">
-                    {skillGap.existing_skills.map((skill, index) => (
+                    {(skillGap.existing_skills || []).map((skill, index) => (
                       <Badge key={index} className="bg-green-100 text-green-700 mr-2 mb-2">
                         {skill}
                       </Badge>
                     ))}
-                    {skillGap.existing_skills.length === 0 && (
+                    {(!skillGap.existing_skills || skillGap.existing_skills.length === 0) && (
                       <p className="text-gray-500">Complete the quiz to identify your skills</p>
                     )}
                   </div>
