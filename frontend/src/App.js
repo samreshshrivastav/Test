@@ -708,18 +708,20 @@ const Dashboard = () => {
   const fetchCandidates = async () => {
     try {
       const response = await axios.get(`${API}/employer/candidates`, { withCredentials: true });
-      setCandidates(response.data);
+      setCandidates(response.data || []);
     } catch (error) {
       console.error('Error fetching candidates:', error);
+      setCandidates([]);
     }
   };
 
   const fetchCareerSuggestions = async () => {
     try {
       const response = await axios.get(`${API}/career/suggestions`, { withCredentials: true });
-      setCareerSuggestions(response.data);
+      setCareerSuggestions(response.data || []);
     } catch (error) {
       console.error('Error fetching career suggestions:', error);
+      setCareerSuggestions([]);
     }
   };
 
