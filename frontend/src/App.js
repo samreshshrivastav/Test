@@ -763,7 +763,7 @@ const Dashboard = () => {
       await axios.post(`${API}/quiz/reset`, {}, { withCredentials: true });
       setCareerSuggestions([]);
       fetchProfile();
-      alert('Quiz reset successfully! You can now take a fresh assessment.');
+      console.log('Quiz reset successfully! You can now take a fresh assessment.');
     } catch (error) {
       console.error('Error resetting quiz:', error);
     }
