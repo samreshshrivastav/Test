@@ -40,6 +40,17 @@ class User(BaseModel):
     role: str = "student"  # student or employer
     created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
     quiz_completed: bool = False
+    # Enhanced profile fields for credibility
+    linkedin_url: Optional[str] = None
+    github_url: Optional[str] = None
+    portfolio_url: Optional[str] = None
+    phone: Optional[str] = None
+    location: Optional[str] = None
+    experience_years: Optional[int] = None
+    education_level: Optional[str] = None
+    verified_skills: List[str] = []
+    certifications: List[str] = []
+    availability_status: str = "open_to_opportunities"  # open, not_looking, employed
     
 class Session(BaseModel):
     id: str = Field(default_factory=lambda: str(uuid.uuid4()))
