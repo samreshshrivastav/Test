@@ -418,7 +418,7 @@ const CareerRoadmap = ({ roadmap, careerTitle, onBack, onBookExpert }) => {
               </CardHeader>
               <CardContent>
                 <div className="space-y-2">
-                  {roadmap.areas_for_improvement.map((area, index) => (
+                  {(roadmap.areas_for_improvement || []).map((area, index) => (
                     <Badge key={index} variant="outline" className="border-orange-200 text-orange-700 mr-2 mb-2">
                       {area}
                     </Badge>
