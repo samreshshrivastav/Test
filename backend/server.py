@@ -1124,7 +1124,7 @@ RESPOND WITH VALID JSON:
         # Validate and ensure diversity
         career_titles = [s.get("career_title", "").lower() for s in suggestions_data[:3]]
         if len(set(career_titles)) < 3:
-            print(f"DEBUG: AI generated duplicate careers, using context-aware fallback")
+            print("DEBUG: AI generated duplicate careers, using context-aware fallback")
             suggestions_data = create_contextual_fallback_suggestions(context_analysis)
         
         # Save career suggestions
