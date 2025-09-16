@@ -548,7 +548,7 @@ const CareerSuggestions = ({ suggestions, onGenerateRoadmap }) => {
         </div>
 
         <div className="grid lg:grid-cols-3 gap-8 mb-12">
-          {suggestions.map((suggestion, index) => (
+          {(suggestions || []).map((suggestion, index) => (
             <Card key={index} className="shadow-xl border-0 hover:shadow-2xl transition-shadow">
               <CardHeader>
                 <div className="flex items-center justify-between mb-2">
