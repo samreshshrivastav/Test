@@ -968,7 +968,7 @@ const Dashboard = () => {
                               </div>
                             </div>
                             <div className="flex flex-wrap gap-1 mb-2">
-                              {candidate.skills.map((skill, idx) => (
+                              {(candidate.skills || []).map((skill, idx) => (
                                 <Badge key={idx} variant="secondary" className="text-xs">
                                   {skill}
                                 </Badge>
