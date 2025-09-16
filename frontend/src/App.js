@@ -689,11 +689,14 @@ const Dashboard = () => {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    fetchProfile();
-    if (user?.role === 'employer') {
-      fetchCandidates();
+    if (user) {
+      setLoading(true);
+      fetchProfile();
+      if (user.role === 'employer') {
+        fetchCandidates();
+      }
+      fetchCareerSuggestions();
     }
-    fetchCareerSuggestions();
   }, [user]);
 
   const fetchProfile = async () => {
