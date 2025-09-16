@@ -119,6 +119,48 @@ class SkillGapAnalysis(BaseModel):
     recommended_courses: List[Dict[str, str]]
     created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
 
+# New models for employer credibility
+class SkillAssessment(BaseModel):
+    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
+    user_id: str
+    skill_name: str
+    assessment_type: str  # "practical", "certification", "peer_endorsed", "self_reported"
+    score: Optional[float] = None
+    max_score: Optional[float] = None
+    verified: bool = False
+    verification_date: Optional[datetime] = None
+    assessor: Optional[str] = None
+    certificate_url: Optional[str] = None
+    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+
+class CandidateProject(BaseModel):
+    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
+    user_id: str
+    title: str
+    description: str
+    technologies_used: List[str]
+    project_url: Optional[str] = None
+    github_url: Optional[str] = None
+    demo_url: Optional[str] = None
+    images: List[str] = []
+    duration_months: Optional[int] = None
+    team_size: Optional[int] = None
+    role: str  # "Lead Developer", "Designer", "Project Manager", etc.
+    achievements: List[str] = []
+    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+
+class EmployerFeedback(BaseModel):
+    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
+    employer_id: str
+    candidate_id: str
+    position_title: str
+    rating: float  # 1-5 stars
+    feedback_text: str
+    hire_decision: str  # "hired", "not_hired", "in_process"
+    feedback_categories: Dict[str, float]  # {"technical_skills": 4.5, "communication": 5.0, "cultural_fit": 4.0}
+    would_recommend: bool
+    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+
 # Authentication helper
 async def get_current_user(request: Request) -> Optional[User]:
     # Try to get session_token from cookies first, then from headers
