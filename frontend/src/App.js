@@ -945,7 +945,7 @@ const Dashboard = () => {
                 </CardHeader>
                 <CardContent>
                   <div className="space-y-4">
-                    {candidates.map((candidate, index) => (
+                    {(candidates || []).map((candidate, index) => (
                       <div key={index} className="border rounded-lg p-4">
                         <div className="flex items-start justify-between">
                           <div className="flex items-center space-x-4">
