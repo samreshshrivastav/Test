@@ -1555,6 +1555,154 @@ async def update_user_role(role_data: dict, request: Request):
     
     return {"message": "Role updated successfully"}
 
+@api_router.put("/profile/enhance")
+async def enhance_profile(profile_data: dict, request: Request):
+    user = await get_current_user(request)
+    if not user:
+        raise HTTPException(status_code=401, detail="Not authenticated")
+    
+    # Update enhanced profile fields
+    update_fields = {}
+    allowed_fields = [
+        "linkedin_url", "github_url", "portfolio_url", "phone", "location",
+        "experience_years", "education_level", "availability_status"
+    ]
+    
+    for field in allowed_fields:
+        if field in profile_data:
+            update_fields[field] = profile_data[field]
+    
+    if update_fields:
+        await db.users.update_one(
+            {"id": user.id},
+            {"$set": update_fields}
+        )
+    
+    return {"message": "Profile updated successfully"}
+
+# Student portfolio management endpoints
+@api_router.post("/student/projects")
+async def add_project(project_data: dict, request: Request):
+    user = await get_current_user(request)
+    if not user:
+        raise HTTPException(status_code=401, detail="Not authenticated")
+    
+    project = CandidateProject(
+        user_id=user.id,
+        title=project_data["title"],
+        description=project_data["description"],
+        technologies_used=project_data.get("technologies_used", []),
+        project_url=project_data.get("project_url"),
+        github_url=project_data.get("github_url"),
+        demo_url=project_data.get("demo_url"),
+        images=project_data.get("images", []),
+        duration_months=project_data.get("duration_months"),
+        team_size=project_data.get("team_size"),
+        role=project_data.get("role", "Developer"),
+        achievements=project_data.get("achievements", [])
+    )
+    
+    await db.candidate_projects.insert_one(project.dict())
+    return {"message": "Project added successfully", "project_id": project.id}
+
+@api_router.get("/student/projects")
+async def get_user_projects(request: Request):
+    user = await get_current_user(request)
+    if not user:
+        raise HTTPException(status_code=401, detail="Not authenticated")
+    
+    projects = await db.candidate_projects.find({"user_id": user.id}).to_list(length=None)
+    return [CandidateProject(**p) for p in projects]
+
+@api_router.post("/student/skills/assess")
+async def add_skill_assessment(assessment_data: dict, request: Request):
+    user = await get_current_user(request)
+    if not user:
+        raise HTTPException(status_code=401, detail="Not authenticated")
+    
+    assessment = SkillAssessment(
+        user_id=user.id,
+        skill_name=assessment_data["skill_name"],
+        assessment_type=assessment_data.get("assessment_type", "self_reported"),
+        score=assessment_data.get("score"),
+        max_score=assessment_data.get("max_score"),
+        certificate_url=assessment_data.get("certificate_url")
+    )
+    
+    # Auto-verify if certificate URL is provided
+    if assessment.certificate_url:
+        assessment.verified = True
+        assessment.verification_date = datetime.now(timezone.utc)
+    
+    await db.skill_assessments.insert_one(assessment.dict())
+    
+    # Update user's verified skills list
+    if assessment.verified:
+        await db.users.update_one(
+            {"id": user.id},
+            {"$addToSet": {"verified_skills": assessment.skill_name}}
+        )
+    
+    return {"message": "Skill assessment added successfully"}
+
+@api_router.get("/student/credibility-score")
+async def get_credibility_score(request: Request):
+    user = await get_current_user(request)
+    if not user:
+        raise HTTPException(status_code=401, detail="Not authenticated")
+    
+    # Get user data for credibility calculation
+    user_doc = await db.users.find_one({"id": user.id})
+    skill_assessments = await db.skill_assessments.find({"user_id": user.id}).to_list(length=None)
+    projects = await db.candidate_projects.find({"user_id": user.id}).to_list(length=None)
+    
+    credibility_score = calculate_credibility_score(user_doc, skill_assessments, projects)
+    
+    # Provide recommendations for improvement
+    recommendations = generate_credibility_recommendations(user_doc, skill_assessments, projects)
+    
+    return {
+        "credibility_score": credibility_score,
+        "score_breakdown": get_score_breakdown(user_doc, skill_assessments, projects),
+        "recommendations": recommendations
+    }
+
+def generate_credibility_recommendations(user: dict, assessments: List[dict], projects: List[dict]) -> List[str]:
+    """Generate recommendations to improve credibility score"""
+    recommendations = []
+    
+    if not user.get("linkedin_url"):
+        recommendations.append("Add your LinkedIn profile URL")
+    if not user.get("github_url"):
+        recommendations.append("Connect your GitHub profile")
+    if not projects:
+        recommendations.append("Add at least 2-3 portfolio projects")
+    
+    verified_assessments = [a for a in assessments if a.get("verified")]
+    if len(verified_assessments) < 3:
+        recommendations.append("Get at least 3 skills verified through certifications")
+    
+    if not user.get("phone"):
+        recommendations.append("Add your phone number for better contact")
+    
+    return recommendations
+
+def get_score_breakdown(user: dict, assessments: List[dict], projects: List[dict]) -> dict:
+    """Get detailed breakdown of credibility score"""
+    return {
+        "profile_completeness": f"{calculate_profile_completeness(user)}/20",
+        "verified_skills": f"{min(len([a for a in assessments if a.get('verified')]) * 5, 30)}/30",
+        "projects_portfolio": f"{min(len(projects) * 6, 30)}/30",
+        "quiz_completion": "10/10" if user.get("quiz_completed") else "0/10",
+        "certifications": f"{min(len(user.get('certifications', [])) * 2, 10)}/10"
+    }
+
+def calculate_profile_completeness(user: dict) -> float:
+    """Calculate profile completeness score"""
+    profile_fields = ["linkedin_url", "github_url", "phone", "location", "experience_years"]
+    completed_fields = sum(1 for field in profile_fields if user.get(field))
+    return (completed_fields / len(profile_fields)) * 20
+
 # Enhanced Employer endpoints for credibility
 @api_router.get("/employer/candidates")
 async def get_candidates(request: Request, skill: Optional[str] = None, location: Optional[str] = None, 
