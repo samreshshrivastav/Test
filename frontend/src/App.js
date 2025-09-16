@@ -686,6 +686,7 @@ const Dashboard = () => {
   const [showRoadmap, setShowRoadmap] = useState(false);
   const [roadmapData, setRoadmapData] = useState(null);
   const [selectedCareerForRoadmap, setSelectedCareerForRoadmap] = useState("");
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     fetchProfile();
