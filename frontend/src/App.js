@@ -752,7 +752,7 @@ const Dashboard = () => {
         { career_title: selectedCareerForRoadmap },
         { withCredentials: true }
       );
-      alert(`Expert consultation booked! ${response.data.message}. Booking ID: ${response.data.booking_id}`);
+      console.log(`Expert consultation booked! ${response.data.message}. Booking ID: ${response.data.booking_id}`);
     } catch (error) {
       console.error('Error booking consultation:', error);
     }
