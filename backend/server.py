@@ -1870,7 +1870,7 @@ def calculate_match_percentage(user: dict, required_skill: str) -> float:
 
 def extract_personality_insights(quiz_responses: dict) -> dict:
     """Extract key personality insights from quiz responses"""
-    responses = quiz_responses.get("responses", {})
+    # responses = quiz_responses.get("responses", {})  # TODO: Use this for personality analysis
     
     insights = {
         "work_style": "Collaborative",
