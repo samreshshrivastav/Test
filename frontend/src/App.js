@@ -438,7 +438,7 @@ const CareerRoadmap = ({ roadmap, careerTitle, onBack, onBookExpert }) => {
             </CardHeader>
             <CardContent>
               <div className="space-y-4">
-                {roadmap.career_milestones.map((milestone, index) => (
+                {(roadmap.career_milestones || []).map((milestone, index) => (
                   <div key={index} className="border-l-4 border-blue-500 pl-4 py-2">
                     <h4 className="font-semibold text-gray-900">{milestone.milestone}</h4>
                     <p className="text-sm text-blue-600 font-medium">{milestone.timeframe}</p>
