@@ -1101,6 +1101,7 @@ const Dashboard = () => {
   useEffect(() => {
     if (user) {
       setLoading(true);
+      checkProfileStatus();
       fetchProfile();
       if (user.role === 'employer') {
         fetchCandidates();
@@ -1108,6 +1109,15 @@ const Dashboard = () => {
       fetchCareerSuggestions();
     }
   }, [user]);
+
+  const checkProfileStatus = async () => {
+    try {
+      const response = await axios.get(`${API}/profile/check-status`, { withCredentials: true });
+      setProfileStatus(response.data);
+    } catch (error) {
+      console.error('Error checking profile status:', error);
+    }
+  };
 
   const fetchProfile = async () => {
     try {
