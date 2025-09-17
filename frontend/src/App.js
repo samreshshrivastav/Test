@@ -10,7 +10,7 @@ import { Progress } from './components/ui/progress';
 import { Badge } from './components/ui/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from './components/ui/tabs';
 import { Avatar, AvatarFallback, AvatarImage } from './components/ui/avatar';
-import { AlertCircle, Brain, Users, Award, BookOpen, TrendingUp, LogOut, User, Building } from 'lucide-react';
+import { AlertCircle, Brain, Users, Award, BookOpen, TrendingUp, LogOut, User, Building, Upload, X, GraduationCap, MapPin, Heart } from 'lucide-react';
 
 const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
 const API = `${BACKEND_URL}/api`;
