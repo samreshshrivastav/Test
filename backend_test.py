@@ -296,7 +296,7 @@ class ProfileSetupAPITester:
         # Test file delete
         success3, _ = self.run_test(
             "File Delete (No Auth)",
-            "POST",
+            "DELETE",
             "profile/delete-file",
             401,
             data={"file_url": "/uploads/test.pdf", "file_type": "resume"}
