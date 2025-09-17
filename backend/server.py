@@ -39,15 +39,33 @@ class User(BaseModel):
     picture: Optional[str] = None
     role: str = "student"  # student or employer
     created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    
+    # Profile completion flags
+    profile_completed: bool = False
     quiz_completed: bool = False
-    # Enhanced profile fields for credibility
+    
+    # Basic profile information
+    college_name: Optional[str] = None
+    degree: Optional[str] = None
+    graduation_year: Optional[int] = None
+    location: Optional[str] = None
+    phone: Optional[str] = None
+    favorite_subjects: List[str] = []
+    bio: Optional[str] = None
+    
+    # Professional information
     linkedin_url: Optional[str] = None
     github_url: Optional[str] = None
     portfolio_url: Optional[str] = None
-    phone: Optional[str] = None
-    location: Optional[str] = None
     experience_years: Optional[int] = None
-    education_level: Optional[str] = None
+    current_status: str = "student"  # student, working, looking_for_job, internship
+    
+    # File attachments
+    resume_url: Optional[str] = None
+    portfolio_files: List[str] = []
+    project_files: List[str] = []
+    
+    # Enhanced fields
     verified_skills: List[str] = []
     certifications: List[str] = []
     availability_status: str = "open_to_opportunities"  # open, not_looking, employed
