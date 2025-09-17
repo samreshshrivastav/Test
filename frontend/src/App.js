@@ -617,10 +617,22 @@ const ProfileSetup = ({ onComplete }) => {
               <Button 
                 onClick={nextStep}
                 disabled={getNextButtonDisabled()}
-                className="bg-indigo-600 hover:bg-indigo-700"
+                className={`${getNextButtonDisabled() ? 'bg-gray-400 cursor-not-allowed' : 'bg-indigo-600 hover:bg-indigo-700'}`}
               >
                 {currentStep === 3 ? 'Complete Profile' : 'Next'}
               </Button>
+              
+              {/* Debug info */}
+              {getNextButtonDisabled() && currentStep === 1 && (
+                <p className="text-xs text-red-500 mt-1">
+                  Please fill in: {!formData.college_name && 'College Name'} {!formData.college_name && !formData.degree && ', '} {!formData.degree && 'Degree'}
+                </p>
+              )}
+              {getNextButtonDisabled() && currentStep === 2 && (
+                <p className="text-xs text-red-500 mt-1">
+                  Please fill in your location
+                </p>
+              )}
             </div>
           </CardContent>
         </Card>
