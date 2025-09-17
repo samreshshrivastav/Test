@@ -1205,6 +1205,11 @@ const Dashboard = () => {
     }
   };
 
+  // Show profile setup if user is a student and hasn't completed profile
+  if (user?.role === 'student' && !profileStatus.profile_completed && (showProfileSetup || profileStatus.next_step === 'complete_profile')) {
+    return <ProfileSetup onComplete={handleProfileSetupComplete} />;
+  }
+
   if (showQuiz) {
     return <DynamicQuiz onComplete={handleQuizComplete} />;
   }
