@@ -337,7 +337,7 @@ class ProfileSetupAPITester:
         
         success2, response2 = self.run_test(
             "File Delete (Invalid Data)",
-            "POST",
+            "DELETE",
             "profile/delete-file",
             401,  # Will fail due to no auth
             data=invalid_delete_data
