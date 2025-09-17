@@ -327,8 +327,12 @@ const ProfileSetup = ({ onComplete, existingProfile = null }) => {
         <Card className="shadow-xl border-0">
           <CardHeader>
             <div className="text-center mb-6">
-              <h2 className="text-3xl font-bold text-gray-900 mb-2">Complete Your Profile</h2>
-              <p className="text-gray-600">Help employers learn more about you</p>
+              <h2 className="text-3xl font-bold text-gray-900 mb-2">
+                {existingProfile?.user?.college_name ? 'Edit Your Profile' : 'Complete Your Profile'}
+              </h2>
+              <p className="text-gray-600">
+                {existingProfile?.user?.college_name ? 'Update your information to keep employers informed' : 'Help employers learn more about you'}
+              </p>
               <div className="flex justify-center mt-6">
                 {[1, 2, 3].map((step) => (
                   <div key={step} className="flex items-center">
