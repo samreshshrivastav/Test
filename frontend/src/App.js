@@ -1091,6 +1091,12 @@ const Dashboard = () => {
   const [roadmapData, setRoadmapData] = useState(null);
   const [selectedCareerForRoadmap, setSelectedCareerForRoadmap] = useState("");
   const [loading, setLoading] = useState(true);
+  const [profileStatus, setProfileStatus] = useState({
+    profile_completed: false,
+    quiz_completed: false,
+    next_step: 'complete_profile'
+  });
+  const [showProfileSetup, setShowProfileSetup] = useState(false);
 
   useEffect(() => {
     if (user) {
