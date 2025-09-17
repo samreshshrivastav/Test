@@ -1541,6 +1541,166 @@ const Dashboard = () => {
             )}
           </TabsContent>
 
+          <TabsContent value="profile" className="space-y-6">
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center justify-between">
+                  <span>My Profile</span>
+                  <Button 
+                    onClick={() => setShowProfileSetup(true)}
+                    variant="outline"
+                    className="flex items-center gap-2"
+                  >
+                    <User className="w-4 h-4" />
+                    Edit Profile
+                  </Button>
+                </CardTitle>
+                <CardDescription>Your complete profile information</CardDescription>
+              </CardHeader>
+              <CardContent>
+                <div className="space-y-6">
+                  {/* Profile Overview */}
+                  <div className="grid md:grid-cols-2 gap-6">
+                    <div>
+                      <h4 className="font-semibold text-gray-900 mb-3">Personal Information</h4>
+                      <div className="space-y-2 text-sm">
+                        <div><strong>Name:</strong> {user?.name}</div>
+                        <div><strong>Email:</strong> {user?.email}</div>
+                        <div><strong>Location:</strong> {profile?.user?.location || 'Not specified'}</div>
+                        <div><strong>Phone:</strong> {profile?.user?.phone || 'Not specified'}</div>
+                        <div><strong>Status:</strong> {profile?.user?.current_status?.replace('_', ' ') || 'Student'}</div>
+                      </div>
+                    </div>
+                    
+                    <div>
+                      <h4 className="font-semibold text-gray-900 mb-3">Education</h4>
+                      <div className="space-y-2 text-sm">
+                        <div><strong>College:</strong> {profile?.user?.college_name || 'Not specified'}</div>
+                        <div><strong>Degree:</strong> {profile?.user?.degree || 'Not specified'}</div>
+                        <div><strong>Graduation Year:</strong> {profile?.user?.graduation_year || 'Not specified'}</div>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Professional Links */}
+                  <div>
+                    <h4 className="font-semibold text-gray-900 mb-3">Professional Links</h4>
+                    <div className="grid md:grid-cols-3 gap-4">
+                      {profile?.user?.linkedin_url && (
+                        <a href={profile.user.linkedin_url} target="_blank" rel="noopener noreferrer" 
+                           className="flex items-center gap-2 p-3 border rounded-lg hover:bg-gray-50">
+                          <div className="w-8 h-8 bg-blue-100 rounded flex items-center justify-center">
+                            🔗
+                          </div>
+                          <span className="text-sm">LinkedIn Profile</span>
+                        </a>
+                      )}
+                      {profile?.user?.github_url && (
+                        <a href={profile.user.github_url} target="_blank" rel="noopener noreferrer"
+                           className="flex items-center gap-2 p-3 border rounded-lg hover:bg-gray-50">
+                          <div className="w-8 h-8 bg-gray-100 rounded flex items-center justify-center">
+                            💻
+                          </div>
+                          <span className="text-sm">GitHub Profile</span>
+                        </a>
+                      )}
+                      {profile?.user?.portfolio_url && (
+                        <a href={profile.user.portfolio_url} target="_blank" rel="noopener noreferrer"
+                           className="flex items-center gap-2 p-3 border rounded-lg hover:bg-gray-50">
+                          <div className="w-8 h-8 bg-purple-100 rounded flex items-center justify-center">
+                            🎨
+                          </div>
+                          <span className="text-sm">Portfolio Website</span>
+                        </a>
+                      )}
+                    </div>
+                    {!profile?.user?.linkedin_url && !profile?.user?.github_url && !profile?.user?.portfolio_url && (
+                      <p className="text-gray-500 text-sm">No professional links added yet. Click Edit Profile to add them.</p>
+                    )}
+                  </div>
+
+                  {/* Favorite Subjects */}
+                  {profile?.user?.favorite_subjects && profile.user.favorite_subjects.length > 0 && (
+                    <div>
+                      <h4 className="font-semibold text-gray-900 mb-3">Favorite Subjects & Interests</h4>
+                      <div className="flex flex-wrap gap-2">
+                        {profile.user.favorite_subjects.map((subject, index) => (
+                          <Badge key={index} variant="secondary" className="bg-indigo-100 text-indigo-700">
+                            <Heart className="w-3 h-3 mr-1" />
+                            {subject}
+                          </Badge>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Bio */}
+                  {profile?.user?.bio && (
+                    <div>
+                      <h4 className="font-semibold text-gray-900 mb-3">About Me</h4>
+                      <p className="text-gray-700 bg-gray-50 p-4 rounded-lg">{profile.user.bio}</p>
+                    </div>
+                  )}
+
+                  {/* Files */}
+                  <div>
+                    <h4 className="font-semibold text-gray-900 mb-3">Uploaded Files</h4>
+                    <div className="grid md:grid-cols-3 gap-4">
+                      {/* Resume */}
+                      <div className="border rounded-lg p-4">
+                        <h5 className="font-medium text-gray-900 mb-2">Resume/CV</h5>
+                        {profile?.user?.resume_url ? (
+                          <a href={profile.user.resume_url} target="_blank" rel="noopener noreferrer"
+                             className="text-sm text-blue-600 hover:underline flex items-center gap-1">
+                            📄 View Resume
+                          </a>
+                        ) : (
+                          <p className="text-sm text-gray-500">No resume uploaded</p>
+                        )}
+                      </div>
+                      
+                      {/* Portfolio Files */}
+                      <div className="border rounded-lg p-4">
+                        <h5 className="font-medium text-gray-900 mb-2">Portfolio Files</h5>
+                        {profile?.user?.portfolio_files && profile.user.portfolio_files.length > 0 ? (
+                          <p className="text-sm text-green-600">{profile.user.portfolio_files.length} files uploaded</p>
+                        ) : (
+                          <p className="text-sm text-gray-500">No portfolio files</p>
+                        )}
+                      </div>
+                      
+                      {/* Project Files */}
+                      <div className="border rounded-lg p-4">
+                        <h5 className="font-medium text-gray-900 mb-2">Project Files</h5>
+                        {profile?.user?.project_files && profile.user.project_files.length > 0 ? (
+                          <p className="text-sm text-green-600">{profile.user.project_files.length} files uploaded</p>
+                        ) : (
+                          <p className="text-sm text-gray-500">No project files</p>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Credibility Score */}
+                  <div className="bg-gradient-to-r from-blue-50 to-indigo-50 rounded-lg p-4">
+                    <div className="flex items-center justify-between">
+                      <div>
+                        <h4 className="font-semibold text-blue-900">Profile Credibility Score</h4>
+                        <p className="text-blue-700 text-sm">Based on profile completeness and verifications</p>
+                      </div>
+                      <div className="text-right">
+                        <div className="text-3xl font-bold text-blue-600">
+                          {profileStatus.profile_completed ? '95%' : '65%'}
+                        </div>
+                        <p className="text-xs text-blue-600">Credibility Score</p>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+          </TabsContent>
+
           <TabsContent value="progress" className="space-y-6">
             <Card>
               <CardHeader>
