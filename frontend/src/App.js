@@ -360,7 +360,9 @@ const ProfileSetup = ({ onComplete }) => {
                       type="text"
                       value={formData.college_name}
                       onChange={(e) => handleInputChange('college_name', e.target.value)}
-                      className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
+                      className={`w-full p-3 border rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 ${
+                        formData.college_name ? 'border-green-300 bg-green-50' : 'border-gray-300'
+                      }`}
                       placeholder="e.g., Stanford University"
                       required
                     />
