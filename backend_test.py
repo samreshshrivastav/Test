@@ -793,7 +793,7 @@ def main():
     print("• Integration with quiz flow")
     
     if tester.tests_passed == tester.tests_run:
-        print("\n🎉 All available tests passed! Dynamic Quiz System backend is working correctly.")
+        print("\n🎉 All available tests passed! Profile Setup System backend is working correctly.")
         print("💡 Next step: Test frontend integration and authenticated user flows")
         return 0
     else:
