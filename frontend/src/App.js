@@ -200,6 +200,410 @@ const LandingPage = () => {
   );
 };
 
+// Profile Setup Component
+const ProfileSetup = ({ onComplete }) => {
+  const [formData, setFormData] = useState({
+    college_name: '',
+    degree: '',
+    graduation_year: new Date().getFullYear(),
+    location: '',
+    phone: '',
+    favorite_subjects: [],
+    bio: '',
+    linkedin_url: '',
+    github_url: '',
+    portfolio_url: '',
+    current_status: 'student',
+    experience_years: 0
+  });
+  const [currentStep, setCurrentStep] = useState(1);
+  const [subjectInput, setSubjectInput] = useState('');
+  const [uploadedFiles, setUploadedFiles] = useState({
+    resume: null,
+    portfolio: [],
+    project: []
+  });
+  const [uploading, setUploading] = useState(false);
+
+  const handleInputChange = (field, value) => {
+    setFormData(prev => ({
+      ...prev,
+      [field]: value
+    }));
+  };
+
+  const addSubject = () => {
+    if (subjectInput.trim() && !formData.favorite_subjects.includes(subjectInput.trim())) {
+      setFormData(prev => ({
+        ...prev,
+        favorite_subjects: [...prev.favorite_subjects, subjectInput.trim()]
+      }));
+      setSubjectInput('');
+    }
+  };
+
+  const removeSubject = (subject) => {
+    setFormData(prev => ({
+      ...prev,
+      favorite_subjects: prev.favorite_subjects.filter(s => s !== subject)
+    }));
+  };
+
+  const handleFileUpload = async (file, fileType) => {
+    if (!file) return;
+
+    setUploading(true);
+    const formDataUpload = new FormData();
+    formDataUpload.append('file', file);
+    formDataUpload.append('file_type', fileType);
+
+    try {
+      const response = await axios.post(`${API}/profile/upload-file`, formDataUpload, {
+        headers: { 'Content-Type': 'multipart/form-data' },
+        withCredentials: true
+      });
+
+      setUploadedFiles(prev => ({
+        ...prev,
+        [fileType]: fileType === 'resume' ? response.data.file_url : [...(prev[fileType] || []), response.data.file_url]
+      }));
+
+      alert('File uploaded successfully!');
+    } catch (error) {
+      console.error('File upload error:', error);
+      alert('File upload failed. Please try again.');
+    }
+    setUploading(false);
+  };
+
+  const submitProfile = async () => {
+    try {
+      await axios.post(`${API}/profile/setup`, formData, { withCredentials: true });
+      onComplete();
+    } catch (error) {
+      console.error('Profile setup error:', error);
+      alert('Profile setup failed. Please try again.');
+    }
+  };
+
+  const nextStep = () => {
+    if (currentStep < 3) {
+      setCurrentStep(currentStep + 1);
+    } else {
+      submitProfile();
+    }
+  };
+
+  const prevStep = () => {
+    if (currentStep > 1) {
+      setCurrentStep(currentStep - 1);
+    }
+  };
+
+  return (
+    <div className="min-h-screen bg-gradient-to-br from-indigo-50 to-cyan-50 p-6">
+      <div className="max-w-2xl mx-auto">
+        <Card className="shadow-xl border-0">
+          <CardHeader>
+            <div className="text-center mb-6">
+              <h2 className="text-3xl font-bold text-gray-900 mb-2">Complete Your Profile</h2>
+              <p className="text-gray-600">Help employers learn more about you</p>
+              <div className="flex justify-center mt-6">
+                {[1, 2, 3].map((step) => (
+                  <div key={step} className="flex items-center">
+                    <div className={`w-8 h-8 rounded-full flex items-center justify-center text-sm font-medium ${
+                      step <= currentStep ? 'bg-indigo-600 text-white' : 'bg-gray-200 text-gray-600'
+                    }`}>
+                      {step}
+                    </div>
+                    {step < 3 && <div className={`w-12 h-1 ${step < currentStep ? 'bg-indigo-600' : 'bg-gray-200'}`} />}
+                  </div>
+                ))}
+              </div>
+            </div>
+          </CardHeader>
+          <CardContent className="space-y-6">
+            
+            {/* Step 1: Basic Information */}
+            {currentStep === 1 && (
+              <div className="space-y-4">
+                <h3 className="text-xl font-semibold text-gray-900 mb-4 flex items-center">
+                  <GraduationCap className="w-5 h-5 mr-2" />
+                  Educational Background
+                </h3>
+                
+                <div className="grid md:grid-cols-2 gap-4">
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-2">College/University Name *</label>
+                    <input
+                      type="text"
+                      value={formData.college_name}
+                      onChange={(e) => handleInputChange('college_name', e.target.value)}
+                      className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
+                      placeholder="e.g., Stanford University"
+                      required
+                    />
+                  </div>
+                  
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-2">Degree/Program *</label>
+                    <input
+                      type="text"
+                      value={formData.degree}
+                      onChange={(e) => handleInputChange('degree', e.target.value)}
+                      className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
+                      placeholder="e.g., Computer Science, MBA"
+                      required
+                    />
+                  </div>
+                </div>
+                
+                <div className="grid md:grid-cols-2 gap-4">
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-2">Graduation Year</label>
+                    <input
+                      type="number"
+                      value={formData.graduation_year}
+                      onChange={(e) => handleInputChange('graduation_year', parseInt(e.target.value))}
+                      className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
+                      min="2020"
+                      max="2030"
+                    />
+                  </div>
+                  
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-2">Current Status</label>
+                    <select
+                      value={formData.current_status}
+                      onChange={(e) => handleInputChange('current_status', e.target.value)}
+                      className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
+                    >
+                      <option value="student">Student</option>
+                      <option value="recent_graduate">Recent Graduate</option>
+                      <option value="working">Currently Working</option>
+                      <option value="looking_for_job">Looking for Job</option>
+                      <option value="internship">Seeking Internship</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-2">Favorite Subjects/Areas of Interest</label>
+                  <div className="space-y-2">
+                    <div className="flex gap-2">
+                      <input
+                        type="text"
+                        value={subjectInput}
+                        onChange={(e) => setSubjectInput(e.target.value)}
+                        onKeyPress={(e) => e.key === 'Enter' && (e.preventDefault(), addSubject())}
+                        className="flex-1 p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
+                        placeholder="e.g., Machine Learning, Digital Marketing"
+                      />
+                      <Button onClick={addSubject} type="button" className="px-4">Add</Button>
+                    </div>
+                    <div className="flex flex-wrap gap-2">
+                      {formData.favorite_subjects.map((subject, index) => (
+                        <Badge key={index} className="bg-indigo-100 text-indigo-700 flex items-center gap-1">
+                          {subject}
+                          <X className="w-3 h-3 cursor-pointer" onClick={() => removeSubject(subject)} />
+                        </Badge>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* Step 2: Contact & Professional Links */}
+            {currentStep === 2 && (
+              <div className="space-y-4">
+                <h3 className="text-xl font-semibold text-gray-900 mb-4 flex items-center">
+                  <MapPin className="w-5 h-5 mr-2" />
+                  Contact & Professional Information
+                </h3>
+                
+                <div className="grid md:grid-cols-2 gap-4">
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-2">Location *</label>
+                    <input
+                      type="text"
+                      value={formData.location}
+                      onChange={(e) => handleInputChange('location', e.target.value)}
+                      className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
+                      placeholder="e.g., San Francisco, CA"
+                      required
+                    />
+                  </div>
+                  
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-2">Phone Number</label>
+                    <input
+                      type="tel"
+                      value={formData.phone}
+                      onChange={(e) => handleInputChange('phone', e.target.value)}
+                      className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
+                      placeholder="+1 (555) 123-4567"
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-2">LinkedIn Profile</label>
+                  <input
+                    type="url"
+                    value={formData.linkedin_url}
+                    onChange={(e) => handleInputChange('linkedin_url', e.target.value)}
+                    className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
+                    placeholder="https://linkedin.com/in/yourprofile"
+                  />
+                </div>
+
+                <div className="grid md:grid-cols-2 gap-4">
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-2">GitHub Profile</label>
+                    <input
+                      type="url"
+                      value={formData.github_url}
+                      onChange={(e) => handleInputChange('github_url', e.target.value)}
+                      className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
+                      placeholder="https://github.com/yourusername"
+                    />
+                  </div>
+                  
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-2">Portfolio Website</label>
+                    <input
+                      type="url"
+                      value={formData.portfolio_url}
+                      onChange={(e) => handleInputChange('portfolio_url', e.target.value)}
+                      className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
+                      placeholder="https://yourportfolio.com"
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-2">Brief Bio</label>
+                  <textarea
+                    value={formData.bio}
+                    onChange={(e) => handleInputChange('bio', e.target.value)}
+                    className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
+                    rows="3"
+                    placeholder="Tell employers about yourself, your interests, and career goals..."
+                  />
+                </div>
+              </div>
+            )}
+
+            {/* Step 3: File Uploads */}
+            {currentStep === 3 && (
+              <div className="space-y-6">
+                <h3 className="text-xl font-semibold text-gray-900 mb-4 flex items-center">
+                  <Upload className="w-5 h-5 mr-2" />
+                  Upload Documents (Optional but Recommended)
+                </h3>
+                
+                {/* Resume Upload */}
+                <div className="border-2 border-dashed border-gray-300 rounded-lg p-6 text-center hover:border-indigo-400 transition-colors">
+                  <div className="space-y-2">
+                    <Upload className="w-8 h-8 text-gray-400 mx-auto" />
+                    <h4 className="font-medium text-gray-900">Upload Resume/CV</h4>
+                    <p className="text-sm text-gray-600">PDF, DOC, or DOCX (max 10MB)</p>
+                    <input
+                      type="file"
+                      accept=".pdf,.doc,.docx"
+                      onChange={(e) => handleFileUpload(e.target.files[0], 'resume')}
+                      className="hidden"
+                      id="resume-upload"
+                    />
+                    <label htmlFor="resume-upload" className="inline-block">
+                      <Button type="button" disabled={uploading} className="cursor-pointer">
+                        {uploading ? 'Uploading...' : 'Choose Resume'}
+                      </Button>
+                    </label>
+                    {uploadedFiles.resume && (
+                      <p className="text-green-600 text-sm">✅ Resume uploaded successfully!</p>
+                    )}
+                  </div>
+                </div>
+
+                {/* Portfolio Upload */}
+                <div className="border-2 border-dashed border-gray-300 rounded-lg p-6 text-center hover:border-indigo-400 transition-colors">
+                  <div className="space-y-2">
+                    <Upload className="w-8 h-8 text-gray-400 mx-auto" />
+                    <h4 className="font-medium text-gray-900">Upload Portfolio Files</h4>
+                    <p className="text-sm text-gray-600">Images, PDFs, or design files (max 10MB each)</p>
+                    <input
+                      type="file"
+                      accept=".pdf,.jpg,.jpeg,.png,.gif,.psd,.ai"
+                      multiple
+                      onChange={(e) => Array.from(e.target.files).forEach(file => handleFileUpload(file, 'portfolio'))}
+                      className="hidden"
+                      id="portfolio-upload"
+                    />
+                    <label htmlFor="portfolio-upload" className="inline-block">
+                      <Button type="button" disabled={uploading} className="cursor-pointer">
+                        {uploading ? 'Uploading...' : 'Choose Portfolio Files'}
+                      </Button>
+                    </label>
+                    {uploadedFiles.portfolio.length > 0 && (
+                      <p className="text-green-600 text-sm">✅ {uploadedFiles.portfolio.length} portfolio files uploaded!</p>
+                    )}
+                  </div>
+                </div>
+
+                {/* Project Files Upload */}
+                <div className="border-2 border-dashed border-gray-300 rounded-lg p-6 text-center hover:border-indigo-400 transition-colors">
+                  <div className="space-y-2">
+                    <Upload className="w-8 h-8 text-gray-400 mx-auto" />
+                    <h4 className="font-medium text-gray-900">Upload Project Files</h4>
+                    <p className="text-sm text-gray-600">Code samples, project documentation (max 10MB each)</p>
+                    <input
+                      type="file"
+                      accept=".zip,.rar,.pdf,.txt,.md,.js,.py,.html,.css"
+                      multiple
+                      onChange={(e) => Array.from(e.target.files).forEach(file => handleFileUpload(file, 'project'))}
+                      className="hidden"
+                      id="project-upload"
+                    />
+                    <label htmlFor="project-upload" className="inline-block">
+                      <Button type="button" disabled={uploading} className="cursor-pointer">
+                        {uploading ? 'Uploading...' : 'Choose Project Files'}
+                      </Button>
+                    </label>
+                    {uploadedFiles.project.length > 0 && (
+                      <p className="text-green-600 text-sm">✅ {uploadedFiles.project.length} project files uploaded!</p>
+                    )}
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* Navigation Buttons */}
+            <div className="flex justify-between pt-6">
+              <Button 
+                onClick={prevStep}
+                variant="outline"
+                disabled={currentStep === 1}
+              >
+                Previous
+              </Button>
+              
+              <Button 
+                onClick={nextStep}
+                disabled={!formData.college_name || !formData.degree || !formData.location}
+                className="bg-indigo-600 hover:bg-indigo-700"
+              >
+                {currentStep === 3 ? 'Complete Profile' : 'Next'}
+              </Button>
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+    </div>
+  );
+};
+
 // Dynamic Quiz Component
 const DynamicQuiz = ({ onComplete }) => {
   const [currentQuestion, setCurrentQuestion] = useState(null);
