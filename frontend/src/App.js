@@ -1156,6 +1156,13 @@ const Dashboard = () => {
     setShowQuiz(false);
     fetchProfile();
     fetchCareerSuggestions(); // Refresh career suggestions
+    checkProfileStatus();
+  };
+
+  const handleProfileSetupComplete = () => {
+    setShowProfileSetup(false);
+    checkProfileStatus();
+    fetchProfile();
   };
 
   const generateCareerRoadmap = async (careerTitle) => {
