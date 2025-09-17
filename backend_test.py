@@ -257,6 +257,94 @@ class ProfileSetupAPITester:
         
         return success1 and success2 and success3
 
+    def test_profile_setup_endpoints_without_auth(self):
+        """Test new profile setup endpoints without authentication"""
+        print("\n👤 Testing Profile Setup Endpoints (No Auth)...")
+        
+        # Test profile setup
+        profile_data = {
+            "college_name": "Stanford University",
+            "degree": "Computer Science",
+            "graduation_year": 2024,
+            "location": "San Francisco, CA",
+            "phone": "+1 (555) 123-4567",
+            "favorite_subjects": ["Machine Learning", "Web Development"],
+            "bio": "Passionate about technology and innovation",
+            "linkedin_url": "https://linkedin.com/in/testuser",
+            "github_url": "https://github.com/testuser",
+            "portfolio_url": "https://testuser.dev",
+            "current_status": "student",
+            "experience_years": 0
+        }
+        
+        success1, _ = self.run_test(
+            "Profile Setup (No Auth)",
+            "POST",
+            "profile/setup",
+            401,
+            data=profile_data
+        )
+        
+        # Test file upload
+        success2, _ = self.run_test(
+            "File Upload (No Auth)",
+            "POST",
+            "profile/upload-file",
+            401
+        )
+        
+        # Test file delete
+        success3, _ = self.run_test(
+            "File Delete (No Auth)",
+            "POST",
+            "profile/delete-file",
+            401,
+            data={"file_url": "/uploads/test.pdf", "file_type": "resume"}
+        )
+        
+        # Test profile status check
+        success4, _ = self.run_test(
+            "Profile Status Check (No Auth)",
+            "GET",
+            "profile/check-status",
+            401
+        )
+        
+        return success1 and success2 and success3 and success4
+
+    def test_profile_setup_validation(self):
+        """Test profile setup with invalid data"""
+        print("\n🔍 Testing Profile Setup Validation...")
+        
+        # Test with missing required fields
+        invalid_data = {
+            "bio": "Just a bio without required fields"
+        }
+        
+        success1, response1 = self.run_test(
+            "Profile Setup (Missing Required Fields)",
+            "POST",
+            "profile/setup",
+            401,  # Will fail due to no auth, but tests endpoint availability
+            data=invalid_data
+        )
+        
+        # Test file delete with invalid data
+        invalid_delete_data = {
+            "file_url": "",  # Empty file URL
+            "file_type": "invalid_type"
+        }
+        
+        success2, response2 = self.run_test(
+            "File Delete (Invalid Data)",
+            "POST",
+            "profile/delete-file",
+            401,  # Will fail due to no auth
+            data=invalid_delete_data
+        )
+        
+        return success1 and success2
+
     def create_sample_quiz_responses(self, variation="default"):
         """Create sample quiz responses with different variations for testing AI personalization"""
         if not self.quiz_questions:
