@@ -692,11 +692,11 @@ class ProfileSetupAPITester:
         return all(features_found.values())
 
 def main():
-    print("🚀 Starting Dynamic Quiz System Testing...")
-    print("Testing the NEW DYNAMIC QUIZ SYSTEM for CareerMatch")
+    print("🚀 Starting CareerMatch Profile Setup System Testing...")
+    print("Testing the NEW COMPREHENSIVE PROFILE SETUP SYSTEM for CareerMatch")
     print("=" * 80)
     
-    tester = DynamicQuizAPITester()
+    tester = ProfileSetupAPITester()
     
     # Test public endpoints
     print("\n📋 Testing Public Endpoints...")
