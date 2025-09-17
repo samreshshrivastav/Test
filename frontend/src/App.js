@@ -1244,7 +1244,7 @@ const Dashboard = () => {
 
   // Show profile setup if explicitly requested OR if user is a student and hasn't completed profile
   if (user?.role === 'student' && (showProfileSetup || (!profileStatus.profile_completed && profileStatus.next_step === 'complete_profile'))) {
-    return <ProfileSetup onComplete={handleProfileSetupComplete} />;
+    return <ProfileSetup onComplete={handleProfileSetupComplete} existingProfile={profile} />;
   }
 
   if (showQuiz) {
