@@ -1454,8 +1454,12 @@ const Dashboard = () => {
                             <div className="text-sm text-gray-600">
                               Interested in: {(candidate.career_interests || []).join(', ')}
                             </div>
-                            <div className="text-xs text-gray-500 mt-1">
-                              📍 San Francisco • 💼 3+ years • 📞 Available
+                            <div className="text-xs text-gray-500 mt-1 space-x-2">
+                              {candidate.user.location && <span>📍 {candidate.user.location}</span>}
+                              {candidate.user.current_status && <span>💼 {candidate.user.current_status.replace('_', ' ')}</span>}
+                              {candidate.user.resume_url && <span>📄 Resume</span>}
+                              {candidate.user.portfolio_files && candidate.user.portfolio_files.length > 0 && <span>🎨 Portfolio ({candidate.user.portfolio_files.length})</span>}
+                              <span>📞 Available</span>
                             </div>
                           </div>
                         </div>
