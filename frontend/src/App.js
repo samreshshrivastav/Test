@@ -1285,18 +1285,39 @@ const Dashboard = () => {
                 <div>
                   <h3 className="font-semibold text-blue-900">Profile Credibility</h3>
                   <p className="text-blue-700 text-sm">Stand out to employers with a complete profile</p>
+                  {profile?.user?.college_name && (
+                    <p className="text-xs text-blue-600 mt-1">
+                      🎓 {profile.user.college_name} • 📍 {profile.user.location}
+                    </p>
+                  )}
                 </div>
                 <div className="text-right">
-                  <div className="text-2xl font-bold text-blue-600">85%</div>
+                  <div className="text-2xl font-bold text-blue-600">
+                    {profileStatus.profile_completed ? '95%' : '65%'}
+                  </div>
                   <p className="text-xs text-blue-600">Credibility Score</p>
+                  <Button 
+                    size="sm" 
+                    variant="outline" 
+                    className="mt-2 text-xs" 
+                    onClick={() => setShowProfileSetup(true)}
+                  >
+                    {profileStatus.profile_completed ? 'Edit Profile' : 'Complete Profile'}
+                  </Button>
                 </div>
               </div>
               <div className="mt-3">
                 <div className="bg-blue-200 rounded-full h-2">
-                  <div className="bg-blue-600 h-2 rounded-full" style={{width: '85%'}}></div>
+                  <div 
+                    className="bg-blue-600 h-2 rounded-full transition-all duration-500" 
+                    style={{width: profileStatus.profile_completed ? '95%' : '65%'}}
+                  ></div>
                 </div>
                 <p className="text-xs text-blue-600 mt-1">
-                  💡 Add portfolio projects to reach 100%
+                  {profileStatus.profile_completed 
+                    ? '💡 Upload portfolio files to reach 100%' 
+                    : '⚠️ Complete your profile to increase credibility'
+                  }
                 </p>
               </div>
             </div>
