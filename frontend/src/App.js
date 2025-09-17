@@ -591,7 +591,7 @@ const ProfileSetup = ({ onComplete }) => {
               
               <Button 
                 onClick={nextStep}
-                disabled={!formData.college_name || !formData.degree || !formData.location}
+                disabled={getNextButtonDisabled()}
                 className="bg-indigo-600 hover:bg-indigo-700"
               >
                 {currentStep === 3 ? 'Complete Profile' : 'Next'}
