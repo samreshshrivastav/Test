@@ -303,9 +303,14 @@ const ProfileSetup = ({ onComplete }) => {
   };
 
   const nextStep = () => {
+    console.log('Next step clicked, current step:', currentStep);
+    console.log('Form data:', formData);
+    
     if (currentStep < 3) {
       setCurrentStep(currentStep + 1);
+      console.log('Moving to step:', currentStep + 1);
     } else {
+      console.log('Submitting profile...');
       submitProfile();
     }
   };
