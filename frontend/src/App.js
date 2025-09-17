@@ -1412,6 +1412,24 @@ const Dashboard = () => {
                             <div>
                               <h3 className="font-semibold">{candidate.user.name}</h3>
                               <p className="text-sm text-gray-600">{candidate.user.email}</p>
+                              {candidate.user.college_name && (
+                                <p className="text-xs text-gray-500">
+                                  🎓 {candidate.user.college_name} • {candidate.user.degree}
+                                </p>
+                              )}
+                              {candidate.user.favorite_subjects && candidate.user.favorite_subjects.length > 0 && (
+                                <div className="flex flex-wrap gap-1 mt-1">
+                                  <span className="text-xs text-gray-500">❤️ Interests:</span>
+                                  {candidate.user.favorite_subjects.slice(0, 2).map((subject, idx) => (
+                                    <Badge key={idx} variant="outline" className="text-xs px-1 py-0">
+                                      {subject}
+                                    </Badge>
+                                  ))}
+                                  {candidate.user.favorite_subjects.length > 2 && (
+                                    <span className="text-xs text-gray-400">+{candidate.user.favorite_subjects.length - 2} more</span>
+                                  )}
+                                </div>
+                              )}
                             </div>
                           </div>
                           <div className="text-right">
