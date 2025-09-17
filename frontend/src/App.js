@@ -200,21 +200,21 @@ const LandingPage = () => {
   );
 };
 
-// Profile Setup Component
-const ProfileSetup = ({ onComplete }) => {
+// Profile Setup Component  
+const ProfileSetup = ({ onComplete, existingProfile = null }) => {
   const [formData, setFormData] = useState({
-    college_name: '',
-    degree: '',
-    graduation_year: new Date().getFullYear(),
-    location: '',
-    phone: '',
-    favorite_subjects: [],
-    bio: '',
-    linkedin_url: '',
-    github_url: '',
-    portfolio_url: '',
-    current_status: 'student',
-    experience_years: 0
+    college_name: existingProfile?.user?.college_name || '',
+    degree: existingProfile?.user?.degree || '',
+    graduation_year: existingProfile?.user?.graduation_year || new Date().getFullYear(),
+    location: existingProfile?.user?.location || '',
+    phone: existingProfile?.user?.phone || '',
+    favorite_subjects: existingProfile?.user?.favorite_subjects || [],
+    bio: existingProfile?.user?.bio || '',
+    linkedin_url: existingProfile?.user?.linkedin_url || '',
+    github_url: existingProfile?.user?.github_url || '',
+    portfolio_url: existingProfile?.user?.portfolio_url || '',
+    current_status: existingProfile?.user?.current_status || 'student',
+    experience_years: existingProfile?.user?.experience_years || 0
   });
   const [currentStep, setCurrentStep] = useState(1);
   const [subjectInput, setSubjectInput] = useState('');
