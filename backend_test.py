@@ -4,7 +4,7 @@ import json
 import time
 from datetime import datetime
 
-class DynamicQuizAPITester:
+class ProfileSetupAPITester:
     def __init__(self, base_url="https://skill-match-18.preview.emergentagent.com"):
         self.base_url = base_url
         self.api_url = f"{base_url}/api"
@@ -17,6 +17,7 @@ class DynamicQuizAPITester:
         self.career_suggestions = []
         self.dynamic_responses = {}
         self.question_flow = []
+        self.profile_data = None
 
     def run_test(self, name, method, endpoint, expected_status, data=None, headers=None):
         """Run a single API test"""
