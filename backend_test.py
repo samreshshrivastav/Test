@@ -725,6 +725,11 @@ def main():
     tester.test_employer_candidates_without_auth()
     tester.test_career_roadmap_endpoints_without_auth()
     
+    # Test NEW profile setup endpoints
+    print("\n📋 Testing NEW Profile Setup System Endpoints...")
+    tester.test_profile_setup_endpoints_without_auth()
+    tester.test_profile_setup_validation()
+    
     # Test auth endpoints
     print("\n🔐 Testing Auth Endpoints...")
     tester.test_auth_session_data_invalid()
