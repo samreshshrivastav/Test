@@ -286,6 +286,22 @@ const ProfileSetup = ({ onComplete }) => {
     }
   };
 
+  const getNextButtonDisabled = () => {
+    switch (currentStep) {
+      case 1:
+        // Step 1: Only require college name and degree
+        return !formData.college_name || !formData.degree;
+      case 2:
+        // Step 2: Require location
+        return !formData.location;
+      case 3:
+        // Step 3: No validation required for file uploads
+        return false;
+      default:
+        return false;
+    }
+  };
+
   const nextStep = () => {
     if (currentStep < 3) {
       setCurrentStep(currentStep + 1);
