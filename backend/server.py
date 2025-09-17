@@ -284,6 +284,158 @@ async def get_current_user_info(request: Request):
         raise HTTPException(status_code=401, detail="Not authenticated")
     return user
 
+# Profile Setup Endpoints
+@api_router.post("/profile/setup")
+async def setup_profile(profile_data: dict, request: Request):
+    user = await get_current_user(request)
+    if not user:
+        raise HTTPException(status_code=401, detail="Not authenticated")
+    
+    # Update profile fields
+    update_fields = {
+        "profile_completed": True,
+        "college_name": profile_data.get("college_name"),
+        "degree": profile_data.get("degree"), 
+        "graduation_year": profile_data.get("graduation_year"),
+        "location": profile_data.get("location"),
+        "phone": profile_data.get("phone"),
+        "favorite_subjects": profile_data.get("favorite_subjects", []),
+        "bio": profile_data.get("bio"),
+        "linkedin_url": profile_data.get("linkedin_url"),
+        "github_url": profile_data.get("github_url"),
+        "portfolio_url": profile_data.get("portfolio_url"),
+        "current_status": profile_data.get("current_status", "student"),
+        "experience_years": profile_data.get("experience_years", 0)
+    }
+    
+    # Remove None values
+    update_fields = {k: v for k, v in update_fields.items() if v is not None}
+    
+    await db.users.update_one(
+        {"id": user.id},
+        {"$set": update_fields}
+    )
+    
+    return {"message": "Profile setup completed successfully"}
+
+@api_router.post("/profile/upload-file")
+async def upload_file(
+    request: Request,
+    file: UploadFile = File(...),
+    file_type: str = Form(...)  # "resume", "portfolio", "project"
+):
+    user = await get_current_user(request)
+    if not user:
+        raise HTTPException(status_code=401, detail="Not authenticated")
+    
+    # Validate file type
+    if file_type not in ["resume", "portfolio", "project"]:
+        raise HTTPException(status_code=400, detail="Invalid file type")
+    
+    # Check file size (10MB limit)
+    if file.size > 10 * 1024 * 1024:
+        raise HTTPException(status_code=400, detail="File size too large (max 10MB)")
+    
+    # Create user-specific directory
+    user_dir = UPLOAD_DIR / user.id
+    user_dir.mkdir(exist_ok=True)
+    
+    # Generate unique filename
+    file_extension = Path(file.filename).suffix
+    unique_filename = f"{file_type}_{int(time.time())}_{uuid.uuid4().hex[:8]}{file_extension}"
+    file_path = user_dir / unique_filename
+    
+    # Save file
+    try:
+        async with aiofiles.open(file_path, 'wb') as f:
+            content = await file.read()
+            await f.write(content)
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Failed to save file: {str(e)}")
+    
+    # Generate file URL
+    file_url = f"/uploads/{user.id}/{unique_filename}"
+    
+    # Update user document based on file type
+    if file_type == "resume":
+        await db.users.update_one(
+            {"id": user.id},
+            {"$set": {"resume_url": file_url}}
+        )
+    elif file_type == "portfolio":
+        await db.users.update_one(
+            {"id": user.id},
+            {"$push": {"portfolio_files": file_url}}
+        )
+    elif file_type == "project":
+        await db.users.update_one(
+            {"id": user.id},
+            {"$push": {"project_files": file_url}}
+        )
+    
+    return {
+        "message": "File uploaded successfully",
+        "file_url": file_url,
+        "file_type": file_type
+    }
+
+@api_router.delete("/profile/delete-file")
+async def delete_file(file_data: dict, request: Request):
+    user = await get_current_user(request)
+    if not user:
+        raise HTTPException(status_code=401, detail="Not authenticated")
+    
+    file_url = file_data.get("file_url")
+    file_type = file_data.get("file_type")
+    
+    if not file_url or not file_type:
+        raise HTTPException(status_code=400, detail="File URL and type required")
+    
+    # Remove from database
+    if file_type == "resume":
+        await db.users.update_one(
+            {"id": user.id},
+            {"$unset": {"resume_url": ""}}
+        )
+    elif file_type in ["portfolio", "project"]:
+        field_name = f"{file_type}_files"
+        await db.users.update_one(
+            {"id": user.id},
+            {"$pull": {field_name: file_url}}
+        )
+    
+    # Delete physical file
+    try:
+        file_path = UPLOAD_DIR / file_url.replace("/uploads/", "")
+        if file_path.exists():
+            file_path.unlink()
+    except Exception as e:
+        print(f"Warning: Could not delete file {file_url}: {str(e)}")
+    
+    return {"message": "File deleted successfully"}
+
+@api_router.get("/profile/check-status")
+async def check_profile_status(request: Request):
+    user = await get_current_user(request)
+    if not user:
+        raise HTTPException(status_code=401, detail="Not authenticated")
+    
+    user_doc = await db.users.find_one({"id": user.id})
+    
+    return {
+        "profile_completed": user_doc.get("profile_completed", False),
+        "quiz_completed": user_doc.get("quiz_completed", False),
+        "next_step": get_next_step(user_doc)
+    }
+
+def get_next_step(user_doc: dict) -> str:
+    if not user_doc.get("profile_completed", False):
+        return "complete_profile"
+    elif not user_doc.get("quiz_completed", False):
+        return "take_quiz"
+    else:
+        return "view_results"
+
 # Dynamic Quiz System
 def create_dynamic_question_tree():
     """Create a dynamic question tree that branches based on user responses"""
